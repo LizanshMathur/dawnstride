@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7ed">
+  <meta name="description" content="DawnStride is a five-minute morning check-in and a 120-day outdoor fitness challenge.">
+  <title>DawnStride | The morning streak</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="dawnstride-mark.png">
+  <link rel="apple-touch-icon" href="dawnstride-mark.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
+  <script src="check-in.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="page-header shell">
+    <a class="wordmark" href="#top"><img class="brand-mark" src="dawnstride-mark.png" alt="" width="44" height="44"><span>Dawn<span class="wordmark-accent">Stride</span></span></a>
+    <nav aria-label="Main navigation">
+      <a href="#check-in">How it works</a>
+      <a href="#rewards">Rewards</a>
+      <a class="nav-app" href="#download">Install web app</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="time-label"><span aria-hidden="true">◷</span> DAILY CHECK-IN · 6:30–6:35 AM IST</div>
+        <h1 id="hero-title">Every sunrise<br> <em>counts.</em></h1>
+        <p>Step outside, snap your running shoes, and turn five minutes each morning into a 120-day streak.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#download">Install web app</a>
+          <a class="button button-quiet" href="#daily">Daily check-in</a>
+        </div>
+        <div class="hero-meta"><span aria-hidden="true">✦</span> Daily XP <span aria-hidden="true">·</span> Real rewards <span aria-hidden="true">·</span> iPhone &amp; Android</div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-image" role="img" aria-label="A bright running shoe above a green meadow at sunrise"></div>
+        <div class="photo-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="visual-label"><span class="status-dot"></span> Morning check-in</div>
+        <div class="xp-sticker" aria-hidden="true"><span>✦</span> XP earned</div>
+        <div class="achievement" aria-hidden="true"><span>☀</span><div><b>Day 10</b><small>Gift card unlocked</small></div></div>
+      </div>
+    </section>
+
+    <section id="daily" class="section shell" aria-labelledby="daily-title">
+      <div class="section-heading">
+        <span class="eyebrow">PRIVATE BETA</span>
+        <h2 id="daily-title">Daily check-in</h2>
+        <p>Check in between 6:30 and 6:35 a.m. IST. Include your running shoes and a tree or garden grass.</p>
+      </div>
+      <div class="check-in-panel">
+        <form id="request-code" hidden>
+          <label for="member-email">Email address</label>
+          <input id="member-email" type="email" autocomplete="email" maxlength="254" required>
+          <button class="button button-primary" type="submit">Send sign-in code</button>
+        </form>
+        <form id="verify-code" hidden>
+          <label for="member-code">Six-digit code</label>
+          <input id="member-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          <button class="button button-primary" type="submit">Sign in</button>
+          <button class="button button-quiet" type="button" id="change-email">Change email or resend</button>
+        </form>
+        <div id="member-panel" hidden>
+          <form id="submit-photo" hidden>
+            <label for="check-in-photo">Your running photo</label>
+            <input id="check-in-photo" type="file" accept="image/*" capture="environment" required>
+            <button class="button button-primary" type="submit">Submit for review</button>
+          </form>
+          <div class="member-actions">
+            <button class="button button-quiet" type="button" id="refresh-check-in">Refresh check-in</button>
+            <button class="button button-quiet" type="button" id="member-sign-out">Sign out</button>
+          </div>
+        </div>
+        <p id="check-in-status" role="status">Loading beta sign-in…</p>
+      </div>
+    </section>
+
+    <section id="check-in" class="section shell" aria-labelledby="check-in-title">
+      <div class="section-heading">
+        <span class="eyebrow">THE FIVE-MINUTE WINDOW</span>
+        <h2 id="check-in-title">What counts as a check-in?</h2>
+        <p>Get your running shoes and a bit of the outdoors into the same photo. Try the examples below.</p>
+      </div>
+      <div class="demo">
+        <div class="demo-controls">
+          <span class="demo-tag">INTERACTIVE PREVIEW</span>
+          <h3>Pick a background</h3>
+          <p>A tree canopy, the base of a tree, or a garden floor covered in grass all count.</p>
+          <fieldset class="scene-options">
+            <legend class="sr-only">Example background</legend>
+            <label><input type="radio" name="scene" value="canopy" checked><span>Tree canopy</span></label>
+            <label><input type="radio" name="scene" value="trunk"><span>Tree base</span></label>
+            <label><input type="radio" name="scene" value="grass"><span>Garden grass</span></label>
+          </fieldset>
+          <label class="shoe-switch"><input type="checkbox" id="shoe-toggle" checked> Running shoes visible</label>
+          <button type="button" class="button button-primary" id="try-check-in">Check this example</button>
+          <p class="demo-feedback" id="demo-feedback" role="status"></p>
+        </div>
+        <div class="demo-camera" id="demo-camera" data-scene="canopy" aria-hidden="true">
+          <div class="camera-grid"></div>
+          <div class="camera-clock">◷ &nbsp; 6:32 AM</div>
+          <div class="camera-tree"><i></i><i></i><i></i></div>
+          <div class="camera-grass"></div>
+          <div class="camera-shoe">👟</div>
+          <span class="camera-caption" id="camera-caption">Tree canopy</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="rewards" class="rewards section shell" aria-labelledby="rewards-title">
+      <div class="section-heading">
+        <span class="eyebrow">THE STREAK</span>
+        <h2 id="rewards-title">Small mornings. Real rewards.</h2>
+        <p>Every accepted check-in earns XP. The 120-day challenge takes a valid photo every single day.</p>
+      </div>
+      <div class="reward-grid">
+        <article class="reward-card gift">
+          <div class="reward-icon" aria-hidden="true">🎁</div>
+          <div>
+            <div class="reward-days">Days 10–90</div>
+            <h3>Gift cards by email</h3>
+            <p>Unlock your first gift card at day 10. The next milestones are days 15 and 30, with gift-card rewards through day 90.</p>
+          </div>
+        </article>
+        <article class="reward-card medal">
+          <div class="reward-icon" aria-hidden="true">🏅</div>
+          <div><div class="reward-days">120 consecutive mornings</div><h3>A medal and a free year</h3><p>Finish the streak to earn a medal and 12 months of DawnStride.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="download" class="download section shell" aria-labelledby="download-title">
+      <div class="download-inner">
+        <div>
+          <span class="eyebrow">IPHONE &amp; ANDROID</span>
+          <h2 id="download-title">Add DawnStride to your Home Screen.</h2>
+          <p>Install the private beta or try the interactive photo demo.</p>
+        </div>
+        <div class="platform-grid">
+          <article class="platform-card">
+            <h3>iPhone</h3>
+            <ol>
+              <li>Open this page in <strong>Safari</strong>.</li>
+              <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+              <li>Turn on <strong>Open as Web App</strong> and tap <strong>Add</strong>.</li>
+            </ol>
+          </article>
+          <article class="platform-card">
+            <h3>Android</h3>
+            <ol>
+              <li>Open this page in <strong>Chrome</strong>.</li>
+              <li>Open the <strong>⋮</strong> menu and choose <strong>Add to Home screen</strong> or <strong>Install and create shortcut</strong>.</li>
+              <li>Tap <strong>Install</strong> when prompted.</li>
+            </ol>
+          </article>
+        </div>
+        <button type="button" class="button install-button" id="install-app" hidden>Install DawnStride</button>
+        <p class="install-status" id="install-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="faq section shell" aria-labelledby="faq-title">
+      <h2 id="faq-title">Common questions</h2>
+      <div class="faq-list">
+        <details><summary>What if I miss a morning?</summary><p>That day earns zero XP and your 120-day count restarts. You keep the XP and levels you've already earned.</p></details>
+        <details><summary>Can I take the photo in a garden?</summary><p>Yes. Include your running shoes and either part of a tree or a patch of ground covered in grass. Take and submit your photo between 6:30 and 6:35 a.m. IST.</p></details>
+        <details><summary>What will membership cost?</summary><p>The monthly plan will cost ₹99. Annual pricing will be announced with the app.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer shell">
+    <a class="wordmark" href="#top"><img class="brand-mark" src="dawnstride-mark.png" alt="" width="36" height="36"><span>Dawn<span class="wordmark-accent">Stride</span></span></a>
+    <a href="#download">Install web app</a>
+  </footer>
+</body>
+</html>
