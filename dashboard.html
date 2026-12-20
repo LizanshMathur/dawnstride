@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnStride — My journey</title>
+<meta name="theme-color" content="#f7f8f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="dawnstride-mark.png">
+<link rel="apple-touch-icon" href="dawnstride-mark.png">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="dashboard.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+<script defer src="check-in.js?v=3"></script>
+<script defer src="app.js"></script>
+<script defer src="motion.js"></script>
+<script defer src="state.js"></script>
+<script defer src="member.js"></script>
+</head>
+<body class="waiting">
+<section id="boot" class="panel">
+ <img src="dawnstride-mark.png" alt="" width="60" height="60">
+ <h2>DawnStride</h2><p id="loadingMessage" role="status">Loading your mornings…</p>
+ <div class="actions" id="retryActions" hidden><button id="retry" class="primary">Try again</button><button class="secondary" id="exit">Sign out</button></div>
+ <noscript>Enable JavaScript to sign in.</noscript>
+</section>
+<header>
+ <div class="wrap bar">
+  <a class="brand" href="#dashboard" aria-label="DawnStride home"><span class="logo"><i data-icon="run"></i></span>DawnStride</a>
+  <nav aria-label="Main navigation"><span id="navPill" aria-hidden="true"></span>
+   <a href="#dashboard"><i data-icon="home"></i>Dashboard</a>
+   <a href="#activity"><i data-icon="activity"></i>Activity</a>
+   <a href="#rewards"><i data-icon="gift"></i>Rewards</a>
+  </nav>
+  <div class="tools"><button id="theme" class="themeSwitch" aria-label="Switch to dark mode"></button><button class="avatar" id="profile" aria-expanded="false" aria-controls="account" aria-label="Profile and settings">DS</button>
+   <aside class="panel" id="account" hidden>
+     <strong id="address"></strong><p>India · IST</p>
+     <button id="settings"><i data-icon="settings"></i>Settings</button>
+     <button id="myCards"><i data-icon="gift"></i>My rewards</button>
+     <button id="signOut"><i data-icon="next"></i>Sign out</button>
+   </aside></div>
+ </div>
+</header>
+<main class="wrap">
+ <section id="dashboard">
+  <div class="welcome">
+   <div><h1><span id="hello">Good morning!</span> <i class="sun" data-icon="sun"></i></h1>
+   <p class="date"></p></div>
+   <button class="primary" id="checkin"><i data-icon="camera"></i> Daily check-in</button>
+  </div>
+  <button type="button" id="review" hidden></button>
+  <section class="scene loading" aria-busy="true" aria-label="Animated challenge track">
+    <div id="skeleton" aria-hidden="true"></div>
+    <div class="pan" tabindex="0" aria-label="Journey milestones, scroll horizontally to see all days">
+      <div class="landscape">
+        <canvas id="course" aria-hidden="true"></canvas>
+        <div id="stations"></div>
+        <div id="runner" aria-hidden="true"><div class="you">You</div><canvas id="athlete" width="240" height="260"></canvas></div>
+      </div>
+    </div>
+    <div class="caption">
+      <div class="eyebrow"><i data-icon="flag"></i>120-day challenge</div>
+      <div class="dayLine">
+        <h2 id="day">Day 0</h2>
+        <span class="trackXP"><i data-icon="bolt"></i><span id="trackXP"></span></span>
+      </div>
+      <div id="target"></div>
+    </div>
+    <button id="play" class="glass"></button>
+    <div class="scrollhint">Swipe to explore</div>
+  </section>
+  <div class="stats">
+   <button class="stat panel" data-detail="streak"><span class="badge fire"><i data-icon="fire"></i></span><span class="details">Current streak<strong id="streak"></strong></span><span class="trend" id="trend1"></span></button>
+   <button class="stat panel" data-detail="xp"><span class="badge zap"><i data-icon="bolt"></i></span><span class="details">Total XP<strong id="xp"></strong></span><span class="trend" id="trend2"></span></button>
+   <button class="stat panel" data-detail="cards"><span class="badge green"><i data-icon="gift"></i></span><span class="details">Gift milestones<strong id="gifts"></strong></span><span id="miniCards"></span></button>
+  </div>
+  <div class="row">
+    <section class="panel week">
+     <div class="head"><h3>Weekly activity</h3><a href="#activity">View calendar</a></div>
+     <div id="weekdays"></div>
+    </section>
+    <section class="panel upcoming">
+     <div class="head"><h3 id="clockTitle">Next check-in</h3><i data-icon="clock"></i></div>
+     <strong id="timer"></strong><p>Daily from 6:30 to 6:35 AM IST</p>
+    </section>
+  </div>
+ </section>
+ <section id="activity" hidden>
+  <div class="welcome"><div><h1>Activity</h1><p id="activityXP"></p></div></div>
+  <section class="panel month">
+    <div class="head"><button id="prev" class="round" aria-label="Previous month"><i data-icon="prev"></i></button><h3 id="monthTitle"></h3><button id="next" class="round" aria-label="Next month"><i data-icon="next"></i></button></div>
+    <div id="dates"></div>
+    <div class="legend"><span><i data-icon="check"></i> Accepted</span><span><i class="amber"></i> Pending</span><span><i class="rose"></i> Declined</span><span>Outline · Today</span></div>
+  </section>
+ </section>
+ <section id="rewards" hidden>
+  <div class="welcome"><div><h1>Rewards</h1><p id="rewardSummary"></p></div><button class="primary" id="tour"><i data-icon="play"></i>Play journey</button></div>
+  <div class="panel rewardTools">
+   <div class="liquid" id="liquid" role="progressbar" aria-label="Challenge progress" aria-valuemin="0" aria-valuemax="120"><span></span></div>
+   <div class="rewardLegend"><strong id="remaining"></strong><p>Tap a card or swipe left to preview it.</p></div>
+   <div id="find"><input type="search" id="filter" placeholder="Day or reward" aria-label="Filter by day or reward"><button class="round" id="expand" aria-label="Search rewards" aria-expanded="false"><i data-icon="search"></i></button></div>
+  </div>
+  <div id="shelf"></div>
+  <p class="note" id="empty" hidden>No matching rewards. Try “30” or “medal”.</p>
+  <p class="note">Hit 10, 30, 60 and 90 consecutive accepted mornings for gift card milestones. Day 120 marks the medal and free year. Rewards are tracked only during beta.</p>
+ </section>
+ <footer><span>Private beta · India (IST)</span><button id="refresh"><i data-icon="replay"></i> Refresh</button></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><button id="close" class="round" aria-label="Close"><i data-icon="close"></i></button><div id="contents"></div>
+<section id="photoPanel" hidden>
+ <span class="badge green"><i data-icon="camera"></i></span>
+ <h2>Morning check-in</h2>
+ <p>Include your running shoes and a tree or garden grass in the same photo.</p>
+ <p id="photoStatus" role="status"></p>
+ <div id="photoTools" hidden>
+  <label class="secondary" id="choosePhoto">Take a photo<input id="camera" type="file" accept="image/*" capture="environment" aria-label="Choose running photo"></label>
+  <img id="preview" alt="Selected running photo" hidden>
+  <div class="actions" id="confirm"></div>
+ </div>
+ <p id="photoNote">6:30–6:35 AM IST · 50 XP after approval</p>
+ <button class="secondary" id="checkStatus">Refresh status</button>
+</section></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+</body></html>

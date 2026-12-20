@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="site.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
-  <script src="check-in.js" defer></script>
+  <script src="check-in.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -21,7 +21,7 @@
     <nav aria-label="Main navigation">
       <a href="#check-in">How it works</a>
       <a href="#rewards">Rewards</a>
-      <a class="nav-app" href="#download">Install web app</a>
+      <a class="nav-app" href="#daily">Sign in</a>
     </nav>
   </header>
 
@@ -33,9 +33,9 @@
         <p>Step outside, snap your running shoes, and turn five minutes each morning into a 120-day streak.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#download">Install web app</a>
-          <a class="button button-quiet" href="#daily">Daily check-in</a>
+          <a class="button button-quiet" href="#daily">Sign in to check in</a>
         </div>
-        <div class="hero-meta"><span aria-hidden="true">✦</span> Daily XP <span aria-hidden="true">·</span> Real rewards <span aria-hidden="true">·</span> iPhone &amp; Android</div>
+        <div class="hero-meta"><span aria-hidden="true">✦</span> Daily XP <span aria-hidden="true">·</span> Gift milestones <span aria-hidden="true">·</span> iPhone &amp; Android</div>
       </div>
       <div class="hero-visual">
         <div class="hero-image" role="img" aria-label="A bright running shoe above a green meadow at sunrise"></div>
@@ -64,17 +64,7 @@
           <button class="button button-primary" type="submit">Sign in</button>
           <button class="button button-quiet" type="button" id="change-email">Change email or resend</button>
         </form>
-        <div id="member-panel" hidden>
-          <form id="submit-photo" hidden>
-            <label for="check-in-photo">Your running photo</label>
-            <input id="check-in-photo" type="file" accept="image/*" capture="environment" required>
-            <button class="button button-primary" type="submit">Submit for review</button>
-          </form>
-          <div class="member-actions">
-            <button class="button button-quiet" type="button" id="refresh-check-in">Refresh check-in</button>
-            <button class="button button-quiet" type="button" id="member-sign-out">Sign out</button>
-          </div>
-        </div>
+        <a class="button button-primary" id="member-panel" href="dashboard.html" hidden>Open my dashboard</a>
         <p id="check-in-status" role="status">Loading beta sign-in…</p>
       </div>
     </section>
@@ -114,21 +104,21 @@
     <section id="rewards" class="rewards section shell" aria-labelledby="rewards-title">
       <div class="section-heading">
         <span class="eyebrow">THE STREAK</span>
-        <h2 id="rewards-title">Small mornings. Real rewards.</h2>
-        <p>Every accepted check-in earns XP. The 120-day challenge takes a valid photo every single day.</p>
+        <h2 id="rewards-title">Small mornings. Gift milestones.</h2>
+        <p>Every accepted check-in earns 50 XP. The 120-day challenge takes a valid photo every single day.</p>
       </div>
       <div class="reward-grid">
         <article class="reward-card gift">
           <div class="reward-icon" aria-hidden="true">🎁</div>
           <div>
             <div class="reward-days">Days 10–90</div>
-            <h3>Gift cards by email</h3>
-            <p>Unlock your first gift card at day 10. The next milestones are days 15 and 30, with gift-card rewards through day 90.</p>
+            <h3>Gift card milestones</h3>
+            <p>Reach 10, 30, 60 and 90 consecutive accepted mornings. During beta you can track milestones. Gift cards are not issued yet.</p>
           </div>
         </article>
         <article class="reward-card medal">
           <div class="reward-icon" aria-hidden="true">🏅</div>
-          <div><div class="reward-days">120 consecutive mornings</div><h3>A medal and a free year</h3><p>Finish the streak to earn a medal and 12 months of DawnStride.</p></div>
+          <div><div class="reward-days">120 consecutive mornings</div><h3>A medal and a free year</h3><p>The planned finish reward is a medal and 12 months of DawnStride.</p></div>
         </article>
       </div>
     </section>
@@ -166,7 +156,7 @@
     <section class="faq section shell" aria-labelledby="faq-title">
       <h2 id="faq-title">Common questions</h2>
       <div class="faq-list">
-        <details><summary>What if I miss a morning?</summary><p>That day earns zero XP and your 120-day count restarts. You keep the XP and levels you've already earned.</p></details>
+        <details><summary>What if I miss a morning?</summary><p>That day earns zero XP and your 120-day count restarts. You keep your XP and unlocked milestones.</p></details>
         <details><summary>Can I take the photo in a garden?</summary><p>Yes. Include your running shoes and either part of a tree or a patch of ground covered in grass. Take and submit your photo between 6:30 and 6:35 a.m. IST.</p></details>
         <details><summary>What will membership cost?</summary><p>The monthly plan will cost ₹99. Annual pricing will be announced with the app.</p></details>
       </div>
