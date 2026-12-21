@@ -1,0 +1,29 @@
+# DawnStride engineering instructions
+
+## Start here
+
+Read CONTEXT.md and the current files for the requested change. Check the branch and any local edits before changing files. If the latest user request changes an earlier decision, follow the latest request and update the decision in CONTEXT.md. Treat credentials, private photos and sample member data as sensitive. Keep them out of docs, screenshots and commits.
+
+## Preserve the approved experience
+
+- The first view at the website root shows the illustrated mountain track, dots, animated runner with two alternating legs, gift markers, visible XP and day/night switch. Use the same components before and after sign-in.
+- Keep sign-in and six-digit verification visually consistent with that landscape. Keep the shoe-based photo example inside the guide. Do not restore the old shoe landing page.
+- Keep the preview clearly labeled. Sample calendar entries, XP and tour progress belong only in the browser preview. Never send them to the database.
+- Keep touch, keyboard and reduced-motion support. Keep sign-in, status and install guidance accessible on narrow phones.
+- Reuse app.js, dashboard.css, motion.js and state.js. When editing their DOM dependencies, check both index.html and dashboard.html. Keep script order and selectors in sync.
+
+## Work safely
+
+- Preserve the existing Supabase project, email OTP, persistent sessions, sign-out, private storage, row-level security, and server-controlled IST check-in window.
+- Keep privileged credentials out of client code. Only a public client key belongs there. Use the existing policy and RPC contract. Do not re-run the initial migration for a frontend change.
+- Keep production and preview data separate. Exercise automated tests with mocked network responses. A successful build alone does not verify live sign-in, private data or photo uploads.
+- The owner prefers a downloadable ZIP for manual GitHub upload. Keep patch files at the archive root and list exactly what changes. Do not push or deploy unless requested. Keep unrelated repository files intact.
+- The current Cloudflare build copies an explicit list of files. If a new browser asset is needed, account for that list. Never publish the full repository directory.
+
+## Before handoff
+
+1. Compare signed-out and signed-in screens in light and dark themes, including a narrow mobile viewport.
+2. Check the replay, gift milestones, streak, XP, calendar, photo guide, search, install guide and theme persistence.
+3. Test OTP completion, reopening the app, sign-out and a new account starting with zero XP. Confirm closing the login dialog does not add sample progress.
+4. For check-in changes test closed, open, pending, approved, rejected and duplicate states, previous streaks and connection failures.
+5. Update CONTEXT.md with important changes, actual verification and remaining work. Distinguish a prepared ZIP from a deployed release.
