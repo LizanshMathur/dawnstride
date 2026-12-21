@@ -10,6 +10,8 @@ files=(
   dashboard.html
   app.js
   check-in.js
+  challenge.js
+  profile.js
   member.js
   motion.js
   site.js

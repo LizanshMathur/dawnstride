@@ -307,3 +307,43 @@ nav a{z-index:1}
  .rewardLegend{flex:1;min-width:0}
 }
 @media(max-width:360px){.details strong{font-size:1.12rem}.dayDot{width:31px;height:31px}}
+
+.pin.smallGift{width:46px;height:48px}
+.pin.smallGift canvas{width:42px;height:42px}
+.pin.smallGift span{font-size:.72rem;padding:4px 6px}
+.challengePanels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.challengePanel{padding:20px;min-width:0}
+.challengePanel p{margin-top:6px}
+.cycleFacts,.stepWindows{margin:14px 0;display:grid;gap:8px}
+.cycleFacts div,.stepWindows div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px}
+.cycleFacts dt,.stepWindows dt{color:var(--muted)}
+.cycleFacts dd,.stepWindows dd{margin:0;font-variant-numeric:tabular-nums}
+.stepWindows #morningWindow,.stepWindows #nightWindow{flex-basis:100%;color:var(--muted);font-size:.85rem}
+#nextMilestone{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+#nextMilestone h4{margin:0}
+#nextMilestone label{display:grid;gap:5px;margin-top:10px}
+#nextMilestone progress{width:100%;height:9px;accent-color:var(--accent)}
+.stepHeadline{display:flex;align-items:center;gap:16px;margin:12px 0}
+.stepHeadline strong{display:block;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.stepHeadline p{margin-top:2px}
+.stepRing{display:grid;place-items:center;flex:0 0 78px;aspect-ratio:1;color:var(--accent)}
+.stepRing>*{grid-area:1/1}
+.stepRing>svg{width:100%;fill:none;stroke:var(--line);stroke-width:7}
+#stepArc{stroke:var(--accent);stroke-dasharray:0 100;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .7s ease}
+#startCycle,#syncSteps{margin-top:12px}
+#stepSource,#stepStatus{font-size:.88rem;overflow-wrap:anywhere}
+#rewardCycleLabel{display:flex;gap:10px;align-items:center;margin:14px 0;color:var(--muted)}
+#rewardCycle,#profileForm input{background:var(--surface,var(--light));color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
+#dashboard h1{overflow-wrap:anywhere}
+#profileDialog{overflow:auto}
+#profileDialog #closeProfile{margin-left:auto}
+#profileForm{display:grid;gap:10px;text-align:left;min-width:0}
+#profileForm h2{text-align:center}
+#profileForm label{font-weight:650}
+#profileForm input{width:100%}
+#profileForm .actions{margin-top:4px}
+.profilePreview{width:80px;height:80px;justify-self:center;font-size:1.2rem;margin-bottom:6px}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#closeProfile{position:relative;z-index:1}
+@media(max-width:720px){.challengePanels{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#stepArc{transition:none}}

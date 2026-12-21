@@ -1,36 +1,26 @@
 # DawnStride project context
 
-Last updated 21 December 2026. The guest dashboard update is packaged for manual upload. Its production deployment is unconfirmed.
+Last updated 21 December 2026. The personal challenge and profile update is prepared for manual GitHub upload. Staging, production migration and deployment are unconfirmed.
 
-## Approved design
+## Approved experience
 
-The reference is [DawnStride dashboard prototype v2](https://dawnstride-track.sandy-bow-0910.chatgpt.site). If that private preview is unavailable, use the checked-in dashboard renderer and landscape as the design reference. The signed-out homepage and signed-in dashboard share the same visual style. The earlier full-page running-shoe promotion is retired.
+The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) and checked-in landscape guide the design. The root preview and authenticated dashboard use the same panoramic track, two-legged runner, dots, gift art, theme switch, XP and interaction code. Smaller gifts join the main markers on the track. The public Day 24 example and journey replay are illustrative. Guests can explore Activity, Rewards, the installation guide and shoe-based photo guide before signing in.
 
-- The visitor sees a labeled Day 24 example with 1,200 XP and one of four gift milestones. The preview is illustrative and does not create a user or a check-in.
-- The member sees only their own progress. With no accepted check-ins, they start at Day 0 and 0 XP.
-- The animated track shows a two-legged runner, dots, four gift markers and a final medal milestone. Keep the light and night scenes, circular theme wipe, animated toggle, moving navigation pill, loading skeleton, swipe actions, stacked notifications, expanding reward search, progress fill, menu animation, magnetic buttons and hold-to-submit interaction.
-- The landing page keeps the install guide, photo example and email sign-in available. The top button opens sign-in. Activity and Rewards are usable in preview. Play journey is a simulation. It never records progress.
+## Current rules
 
-## Rules currently implemented
-
-- The daily window opens at 6:30 AM IST and closes at 6:35 AM IST, with the closing instant excluded. A photo should show running shoes and part of a tree or garden grass.
-- A manual reviewer accepts or rejects submitted photos. Each distinct approved date earns 50 XP. Pending and declined submissions award zero. A gap or rejection breaks the streak. Previously earned XP stays. A later review correction recalculates the results.
-- The longest approved streak determines gift card milestones at 10, 30, 60 and 90 consecutive mornings. The track ends at 120 days with a planned medal and a year of membership. There is no day 15 milestone. The current calculation retains milestones after a streak resets.
-- The beta displays eligibility only. Payments, automatic photo verification, email gift delivery and subscription fulfillment are not enabled. The proposed monthly fee is ₹99. Real rewards need server-side verification and issuance records.
+- Members start an individual 120-day cycle in IST. Supabase proposes today until 6:35 AM and the following day from 6:35 AM onward. The cycle dates and reward configuration version are persisted. The runner reflects the cycle day. A new cycle resets the runner, streak and cycle totals, with lifetime XP and historical calendars still available.
+- Photo check-ins retain the 6:30–6:35 AM IST window, private uploads and manual review. Each distinct accepted day earns 50 lifetime XP. A missed or rejected day breaks the cycle streak. Pending and rejected photos contribute zero approved days.
+- Rewards use cumulative verified steps from 6:30–8:00 AM and 11:00 PM–midnight IST, cumulative approved photo days and fixed milestone dates. The old longest-streak eligibility rule is retired. Real claims ship disabled. After Day 120 closes, seven full IST dates allow reconciliation before cycle totals freeze and any unmet rewards expire.
+- The website displays synced activity. Core Motion, HealthKit, Health Connect and Android sensors require device-backed plugins and a trusted intake service. The private step table stores daily aggregate versions from a single source per account per date. Verified steps and approved days are checked server-side before claims advance.
+- Members can edit their display name and a private compressed JPEG avatar without changing their email or recreating their account.
 
 ## Code and hosting
 
-- Private repository [LizanshMathur/dawnstride](https://github.com/LizanshMathur/dawnstride), branch main. The integrated file upload was previously observed at commit b6ae1d4. Check the actual head before future changes.
-- [Production address](https://dawnstride.lizanshmathur611.workers.dev/) on Cloudflare Workers, with GitHub connected. GitHub Pages is unused. The web files live at the repository root.
-- index.html, site.js and styles.css implement the public preview and sign-in presentation. The fragment #daily opens sign-in. The fragment #download opens installation help. The menu includes the photo guide.
-- dashboard.html and member.js handle signed-in sessions, private data and uploads. check-in.js hosts the shared Supabase client, OTP flow and photo preparation. app.js draws the scene. motion.js handles interactions. state.js derives the stats and renders the calendar, tabs, milestones and replay. dashboard.css contains the shared theme. valley.png contains both panoramas.
-- The deployment copies only selected web files to public and generates wrangler.jsonc in the build environment. Keep the existing Cloudflare commands for this patch. The old hero.webp is still in the build list. Leave it in the repo until that command changes. The new page never references it.
-- Supabase uses dawnstride_today(), dawnstride_check_ins and the private dawnstride-check-ins bucket. The browser uses the existing publishable key. The initial database setup is complete. No schema change accompanies this patch.
+- Local branch at start was clean `main` at `21a23c5`. The private repository is [LizanshMathur/dawnstride](https://github.com/LizanshMathur/dawnstride). Cloudflare serves [dawnstride.in](https://dawnstride.in) and the Workers URL. GitHub Pages is unused.
+- `index.html` and `site.js` own the preview and sign-in presentation. `dashboard.html`, `member.js`, `challenge.js` and `profile.js` own member sessions, server progress and editors. `check-in.js` shares OTP and JPEG preparation. `app.js`, `motion.js`, `state.js` and `dashboard.css` are shared render and interaction code.
+- Apply `20261221135705_personal_challenges.sql` after the existing photo migration. Keep the original Supabase project, private photo bucket and RPC. The new progress tables and privileged implementations live in the unexposed `dawnstride_private` schema.
+- `build.sh` copies the explicitly listed browser assets into `public/` and generates the Wrangler config. Cloudflare deploys from that directory. SQL, docs and automated tests stay in GitHub.
 
-## Handoff
+## Verification and handoff
 
-The five-file patch updates index.html, styles.css and site.js and introduces AGENTS.md and CONTEXT.md. These notes are repository files, excluded from the website build. Keep any newer project-specific instructions if merging into a repository that already has these files.
-
-Development verification used Chromium with simulated Supabase responses. The tests cover the guest preview, activity, rewards, responsive layouts, login, session restoration, photo flow, XP, milestones and logout. A real email code and an in-window phone upload still need a live test after deployment. Check the root in a private window to see the guest screen. A browser with an active account should land on the actual dashboard.
-
-When starting a new session, give the assistant access to the current repository or attach the latest project ZIP. Ask it to read AGENTS.md and CONTEXT.md first. Update the deployment status here once the owner verifies the new version.
+The build and both automated suites passed. PGlite exercised both migrations with synthetic Auth and Storage schemas. Mocked Chromium covered desktop and 340px mobile layouts, theme persistence, journey replay, OTP and session restore, photo review, profile changes, and offline and permission states through a stub native bridge. Native release work is pending physical iOS and Android devices, both plugins, and an authenticated verifier. Live Supabase policies, email delivery, phone uploads and Cloudflare deployment remain unverified. See [README.md](README.md) for staging, production and rollback steps.

@@ -89,7 +89,7 @@ function startSignIn(){
 
 }
 
-async function resizePhoto(file) {
+async function resizePhoto(file, {maxDimension = 1600, maxBytes = 3 * 1024 * 1024} = {}) {
   if (!file.type.startsWith('image/')) throw new Error('Choose a supported photo.');
   if (file.size > 20 * 1024 * 1024) throw new Error('Choose a photo under 20 MB.');
 
@@ -98,7 +98,7 @@ async function resizePhoto(file) {
   try {
     image.src = url;
     await image.decode();
-    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -106,9 +106,11 @@ async function resizePhoto(file) {
     context.fillStyle = 'white';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
-    if (!jpeg || jpeg.size > 3 * 1024 * 1024) throw new Error('Could not resize photo.');
-    return jpeg;
+    for (const quality of [0.82, 0.68, 0.52, 0.38]) {
+      const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (jpeg && jpeg.size <= maxBytes) return jpeg;
+    }
+    throw new Error('Could not resize photo.');
   } catch {
     throw new Error('This photo couldn’t be prepared. Take a new photo or choose a JPEG.');
   } finally {

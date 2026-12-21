@@ -16,6 +16,9 @@ Read CONTEXT.md and the current files for the requested change. Check the branch
 
 - Preserve the existing Supabase project, email OTP, persistent sessions, sign-out, private storage, row-level security, and server-controlled IST check-in window.
 - Keep privileged credentials out of client code. Only a public client key belongs there. Use the existing policy and RPC contract. Do not re-run the initial migration for a frontend change.
+- Use the server's IST dates and versioned reward definitions for personal 120-day cycles. End Day 120 at IST midnight and preserve the seven-day reconciliation period, private history and lifetime totals.
+- Keep progress tables and privileged handlers in the unexposed `dawnstride_private` schema. Accept native step aggregates only through the trusted service role path. Keep claims disabled until native integrity and authorized review are verified.
+- Keep display names rendered as text and avatars in owner-only storage. Strip image metadata by re-encoding and clean up replaced objects after a successful profile update.
 - Keep production and preview data separate. Exercise automated tests with mocked network responses. A successful build alone does not verify live sign-in, private data or photo uploads.
 - The owner prefers a downloadable ZIP for manual GitHub upload. Keep patch files at the archive root and list exactly what changes. Do not push or deploy unless requested. Keep unrelated repository files intact.
 - The current Cloudflare build copies an explicit list of files. If a new browser asset is needed, account for that list. Never publish the full repository directory.
@@ -26,4 +29,5 @@ Read CONTEXT.md and the current files for the requested change. Check the branch
 2. Check the replay, gift milestones, streak, XP, calendar, photo guide, search, install guide and theme persistence.
 3. Test OTP completion, reopening the app, sign-out and a new account starting with zero XP. Confirm closing the login dialog does not add sample progress.
 4. For check-in changes test closed, open, pending, approved, rejected and duplicate states, previous streaks and connection failures.
-5. Update CONTEXT.md with important changes, actual verification and remaining work. Distinguish a prepared ZIP from a deployed release.
+5. Run the local database and Chromium test suites in README.md when changing cycle, profile, step or reward behavior.
+6. Update CONTEXT.md with important changes, actual verification and remaining work. Distinguish a prepared ZIP from a deployed release.

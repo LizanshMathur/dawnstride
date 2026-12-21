@@ -1,7 +1,15 @@
 const daysShort=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const dayMs=86400000;
+let serverClock = null;
+function setServerClock(serverTime) {
+  const time = Date.parse(serverTime);
+  if (Number.isFinite(time)) serverClock = {time, receivedAt: performance.now()};
+}
+function clockNow() {
+  return serverClock ? serverClock.time + performance.now() - serverClock.receivedAt : Date.now();
+}
 function indiaTime(){
-  return new Date(Date.now()+19800000);
+  return new Date(clockNow()+19800000);
 }
 function midnight(){
   const d=indiaTime();
@@ -9,7 +17,7 @@ function midnight(){
 }
 // The server supplies the IST calendar date. The countdown is informational.
 let model=null;
-function summarize(rows,today){
+function summarize(rows,today,currentCycle,memberView=false){
   const date=Date.parse(today.localDate+'T00:00:00Z');
   const byDate=new Map();
   for(const row of rows){
@@ -18,21 +26,24 @@ function summarize(rows,today){
   }
   if(today.checkIn&&!byDate.has(date))byDate.set(date,today.checkIn.status);
   const accepted=[...byDate].filter(([,v])=>v==='accepted').map(([t])=>t).sort((a,b)=>a-b);
+  const start = memberView ? Date.parse(currentCycle?.startDate + 'T00:00:00Z') : -Infinity;
+  const final = memberView ? Date.parse(currentCycle?.endDate + 'T00:00:00Z') : Infinity;
+  const inCycle = accepted.filter(t => t >= start && t <= final);
   const runs=new Map();
   let best=0;
-  for(const t of accepted){
+  for(const t of inCycle){
     const length=(runs.get(t-dayMs)||0)+1;
     best=Math.max(best,length);
     runs.set(t,length);
   }
-  let end=date;
+  let end=Math.min(date, final);
   // Unreviewed submissions earn nothing. Preserve the last confirmed
   // streak while its trailing photos are waiting for review.
   const beforeClose=indiaTime().getTime()<date+395*60000;
   if(!byDate.has(end)&&(today.windowOpen||beforeClose))end-=dayMs;
   while(byDate.get(end)==='pending')end-=dayMs;
   const streak=runs.get(end)||0;
-  return {date,byDate,runs,accepted,best,streak,total:accepted.length,
+  return {date,byDate,runs,accepted,best,streak,member:memberView,total:accepted.length,
     pending:[...byDate.values()].filter(v=>v==='pending').length};
 }
 function formatDate(timestamp,params) {
@@ -89,6 +100,7 @@ function renderDates(){
 $('#prev').onclick=()=>{monthOffset--;renderDates()};
 $('#next').onclick=()=>{monthOffset++;renderDates()};
 function displayDay(day){
+  if(model.member){displayMemberDay(day);return}
   const best=tour?day:model.best;
   const total=tour?day:model.total;
   const streak=tour?day:model.streak;
@@ -117,17 +129,22 @@ function update(){
   displayDay(progress);
   $('#activityXP').textContent=model.total+' accepted · '+model.pending+' pending · '+xpFor(model.total)+' earned';
   renderTrends();
-  $('#rewardSummary').textContent=earned(model.best)+' of '+giftDays.length+' gift milestones · Best streak of '+model.best+' days';
-  $('#shelf').replaceChildren();
-  milestones.forEach(day=>{
-    const card=document.createElement('button');
-    card.className='panel reward';
-    card.innerHTML='<canvas></canvas><small>Day '+day+'</small><strong>'+(day===120?'Medal + free year':'Gift card')+'</strong><span class="label">'+(day<=model.best?'Earned':(day-progress)+(day-progress===1?' day left':' days left'))+'</span>';
-    prize(card.querySelector('canvas'),day,day<=model.best);
-    card.onclick=()=>openReward(day);
-    swipeAction(card,()=>openReward(day));
-    $('#shelf').append(card);
-  });
+  if(model.member)renderMemberRewards();
+  else {
+    $('#rewardSummary').textContent=earned(model.best)+' of '+giftDays.length+' gift milestones · Best streak of '+model.best+' days';
+    $('#shelf').replaceChildren();
+    milestones.forEach(day=>{
+      const card=document.createElement('button');
+      card.className='panel reward';
+      const reward=previewRewards.find(item=>item.day===day);
+      const label=day<=model.best?'Illustrative unlock':day-progress+' days left';
+      card.innerHTML='<canvas></canvas><small>Day '+day+'</small><strong>'+rewardTitle(reward)+'</strong><span class="label">'+label+'</span>';
+      prize(card.querySelector('canvas'),day,day<=model.best);
+      card.onclick=()=>openReward(day);
+      swipeAction(card,()=>openReward(day));
+      $('#shelf').append(card);
+    });
+  }
   refreshRewards();
   renderDates();
   $('#play').innerHTML=icon(tour?'stop':'play')+'<span class="playtext">'+(tour?'Stop preview':'Play journey')+'</span>';
@@ -137,13 +154,21 @@ function stopTour(){
   cancelAnimationFrame(animation);
   tour=false;$('.eyebrow').innerHTML=icon('flag')+'120-day challenge';current=progress;$('.you').textContent='You';update();drawTrack(current);follow(current);
 }
+function rewardTitle(reward) {
+  return {major:'Major gift', small:'Small gift', final:'Final reward'}[reward.kind];
+}
+function rewardArt(reward) {
+  return reward.kind==='final'?'<canvas></canvas>':
+    '<div class="ticket" style="--ticket:'+rewardColor(reward.day)+'"><div>DawnStride</div>'+
+    '<strong>Gift Card</strong><small>DAY '+reward.day+'</small><canvas></canvas></div>';
+}
 function playTour(){
   if(tour){stopTour();return}
   cancelAnimationFrame(animation);
   tour=true;update();$('.eyebrow').textContent='Journey preview';
   let start;
   const duration=prefersReduced.matches?13000:19000;
-  const stops=[0,...milestones];
+  const stops=[0,...(milestones.length?milestones:previewRewards.map(reward=>reward.day))];
   const segments=stops.length-1;
   let last=-1;
   function tick(now){
@@ -157,13 +182,13 @@ function playTour(){
     if(day!==last){
       $('.you').textContent='Day '+day;
       displayDay(day);last=day;
-      $('#target').textContent=day===120?'All milestones reached!':milestones.includes(day)?'Gift card unlocked!':'Previewing the full journey';
+      $('#target').textContent=model.member?'Previewing the full journey':day===120?'Journey complete':milestones.includes(day)?'Illustrative milestone':'Previewing the full journey';
     }
     drawTrack(current);follow(current);
     if(part<segments)animation=requestAnimationFrame(tick);
     else{
       stopTour();
-      showModal('Day 120 reached','<p><strong>'+xpFor(120)+' · '+giftDays.length+' gift cards</strong></p><p>The planned finish reward is a medal and a free year. No rewards are issued in beta.</p><p>Your own progress is unchanged.</p>','<canvas></canvas><small>Journey preview complete</small>',[['Back to dashboard',()=>dialog.close()]]);
+      showModal('Journey preview complete','<p>Day 120 is the final milestone in the 120-day challenge.</p>','<canvas></canvas><small>Journey preview complete</small>',[['Back to dashboard',()=>dialog.close()]]);
       prize($('#contents canvas'),120,true);
     }
   }
@@ -199,24 +224,26 @@ dialog.onclick=e=>{if(e.target===dialog && !$('#contents').contains(e.target)){
 }};
 function openReward(day){
   if(tour)stopTour();
+  if(model.member){openMemberReward(day);return}
+  const reward = previewRewards.find(item => item.day === day);
+  if(!reward)return;
   const won=day<=model.best;
-  const final=day===120;
-  const title=final?'Medal + a free year':'Day '+day+' gift card';
-  const gap=day-progress;
-  const art=final?'<canvas></canvas>':'<div class="ticket" style="--ticket:'+colors[milestones.indexOf(day)]+'"><div>DawnStride</div><strong>Gift Card</strong><small>DAY '+day+'</small><canvas></canvas></div>';
-  const state=won?'Milestone reached':gap+(gap===1?' more morning':' more mornings');
-  showModal(title,'<p class="rewardXP">'+xpFor(model.total)+' total</p><p>'+(won?'You completed ':'This milestone takes ')+day+' consecutive accepted mornings.</p><p>The beta tracks progress. Reward delivery is not active yet.</p>',art+'<small>'+state+'</small>',[['View activity',()=>{dialog.close();location.hash='activity'}]]);
+  showModal('Day '+day+' · '+rewardTitle(reward),
+    '<p>Illustrative reward</p><p>'+reward.steps.toLocaleString('en-IN')+
+    ' qualifying steps and '+reward.photos+' approved photo days.</p>',
+    rewardArt(reward),[['View activity',()=>{dialog.close();location.hash='activity'}]]);
   prize($('#contents canvas'),day,won);
 }
 $('#settings').onclick=()=>{
+  setMenu(false);
   if(tour)stopTour();
-  showModal('Settings','<p>India · 6:30–6:35 AM IST</p><p>Each accepted morning adds 50 XP. Miss a day and your streak restarts. Your XP and milestones stay with you.</p>','<span class="badge green">'+icon('settings')+'</span>',[['Switch to '+(document.documentElement.classList.contains('dark')?'light':'dark')+' mode',()=>{$('#theme').click();dialog.close()}],['Install guide',()=>location.href='index.html#download']]);
+  showModal('Settings','<p>India · 6:30–6:35 AM IST</p><p>Each accepted morning adds 50 XP. Miss a day and your streak restarts. Your lifetime XP and past reward history stay with you.</p>','<span class="badge green">'+icon('settings')+'</span>',[['Switch to '+(document.documentElement.classList.contains('dark')?'light':'dark')+' mode',()=>{$('#theme').click();dialog.close()}],['Install guide',()=>location.href='index.html#download']]);
 };
 $$('.stat').forEach(button=>button.onclick=()=>{
   if(tour)stopTour();
   const page=button.dataset.detail;
   if(page==='cards'){location.hash='rewards';return}
-  if(page==='streak')showModal('Current streak · '+model.streak,'<p>Personal best · '+model.best+' days</p><p>Only consecutive approved photos count. Pending days are added after review. A missed or declined day breaks the streak.</p>','<span class="badge fire">'+icon('fire')+'</span>',[['View calendar',()=>{dialog.close();location.hash='activity'}]]);
+  if(page==='streak')showModal('Current streak · '+model.streak,'<p>Personal best · '+model.best+' days</p><p>The streak counts consecutive approved photo days in this cycle. A missed or declined day breaks the streak.</p>','<span class="badge fire">'+icon('fire')+'</span>',[['View calendar',()=>{dialog.close();location.hash='activity'}]]);
   else showModal(xpFor(model.total)+' total','<p>'+model.total+' accepted × '+xpFor(1)+' per morning.</p><p>Pending photos earn XP after approval. Your total carries over if a streak ends.</p>','<span class="badge zap">'+icon('bolt')+'</span>');
 });
 function renderRoute(){
@@ -244,8 +271,9 @@ function renderTrends(){
     return ys.map((y,i)=>(i?'L':'M')+(2+i*7.4).toFixed(1)+' '+(44-y*38/peak).toFixed(1)).join(' ');
   }
   let count=0;
+  const accepted=new Set(model.accepted);
   trend('#trend1','#f88a46',line(days.map(t=>model.runs.get(t)||0)));
-  trend('#trend2','#a184ed',line(days.map(t=>count+=model.runs.has(t)?1:0)));
+  trend('#trend2','#a184ed',line(days.map(t=>count+=accepted.has(t)?1:0)));
   $('#trend1').title='Daily streak over the last 14 days';
   $('#trend2').title='XP gained over the last 14 days';
 }

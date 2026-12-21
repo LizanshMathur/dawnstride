@@ -1,13 +1,11 @@
 'use strict';
-// All member progress comes from the user's reviewed check-ins.
-// The only upload path and time window we accept are returned by the RPC.
+// The upload path and check-in window come from the existing photo RPC.
 let member=null, todayInfo=null, history=[], lastHistory=0;
 let refreshing=null, uploading=false, leaving=false, previewUrl='', stale=false;
 const camera=$('#camera');
 const panel=$('#photoPanel');
 const review=$('#review');
 const statusText=$('#photoStatus');
-const profileName=$('#address');
 const refreshBtn=$('#refresh');
 
 function messageFor(today){
@@ -94,25 +92,49 @@ async function readHistory(){
     cursor=last;
   }
 }
+async function readChallenge(cycleId = null) {
+  const {data,error} = await client.rpc('dawnstride_challenge', {p_cycle_id:cycleId});
+  if(error || !data || !Array.isArray(data.rewards) || !Array.isArray(data.cycles) ||
+    !Number.isFinite(Date.parse(data.serverTime))) throw new Error('Challenge unavailable');
+  return data;
+}
+async function refreshChallenge() {
+  await refreshing;
+  if (!leaving) await sync(true);
+}
 function sync(manual=false,feedback=false){
   if(leaving||!member||uploading)return;
   if(refreshing)return refreshing;
   refreshBtn.disabled=$('#checkStatus').disabled=true;
   refreshing=(async()=>{
+    const requestedCycle = selectedRewardCycle;
+    const selection = rewardSelection;
     try{
-      const today=await readToday();
+      const [photo, challenge, archived] = await Promise.allSettled([
+        readToday(), readChallenge(), requestedCycle ? readChallenge(requestedCycle) : Promise.resolve(null)
+      ]);
       if(leaving)return;
+      challengeStale = challenge.status === 'rejected';
+      const calendar = challengeStale ? model?.challenge : challenge.value;
+      if(!challengeStale)setServerClock(calendar.serverTime);
+      if (selection === rewardSelection) rewardCalendarStale = archived.status === 'rejected';
+      const rewardCalendar = selection !== rewardSelection ? model?.rewardCalendar :
+        requestedCycle ? (archived.value || model?.rewardCalendar) : calendar;
+      if(photo.status === 'rejected')throw photo.reason;
+      const today=photo.value;
       const changed=today.localDate!==todayInfo?.localDate||today.checkIn?.status!==todayInfo?.checkIn?.status;
-      if(manual||changed||!model||model.pending||Date.now()-lastHistory>120000){
+      if(manual||changed||!model||model.pending||performance.now()-lastHistory>120000){
         history=await readHistory();
-        lastHistory=Date.now();
+        lastHistory=performance.now();
       }
       if(leaving)return;
-      applySnapshot(today);
-      if(feedback&&!dialog.open&&!tour&&!$('#toasts').childElementCount)notify('Progress refreshed');
+      applySnapshot(today, calendar, rewardCalendar);
+      if(feedback&&!dialog.open&&!tour&&!$('#toasts').childElementCount)
+        notify(challengeStale?'Photo history refreshed. Challenge data is unavailable.':'Progress refreshed');
     }catch{
       if(leaving)return;
       stale=true;
+      challengeStale=true;
       if(!model){
         $('#loadingMessage').textContent='Couldn’t load your progress. Check your connection and try again.';
         $('#retryActions').hidden=false;
@@ -121,6 +143,8 @@ function sync(manual=false,feedback=false){
         review.textContent='Showing last synced progress · Tap to retry';
         review.onclick=()=>sync(true);
         paintPanel();
+        renderChallengePanels();
+        if(!tour)update();
       }
     }finally{
       refreshBtn.disabled=$('#checkStatus').disabled=false;
@@ -129,16 +153,20 @@ function sync(manual=false,feedback=false){
   })();
   return refreshing;
 }
-function applySnapshot(today){
+function applySnapshot(today, calendar, rewardCalendar){
   const previous=model;
   const before=progress;
-  const next=summarize(history,today);
-  const same=previous&&previous.date===next.date&&previous.streak===next.streak&&
+  const next=summarize(history,today,calendar?.cycle,true);
+  const rewardChanged = previous?.challenge?.cycle?.id !== calendar?.cycle?.id ||
+    JSON.stringify(previous?.challenge?.rewards) !== JSON.stringify(calendar?.rewards) ||
+    JSON.stringify(previous?.rewardCalendar?.rewards) !== JSON.stringify(rewardCalendar?.rewards) ||
+    previous?.challengeStale !== challengeStale || previous?.rewardCalendarStale !== rewardCalendarStale;
+  const same=previous&&!rewardChanged&&previous.date===next.date&&previous.streak===next.streak&&
     previous.byDate.size===next.byDate.size&&[...next.byDate].every(([d,s])=>previous.byDate.get(d)===s);
   if(todayInfo?.localDate!==today.localDate)clearFile();
   todayInfo=today;stale=false;
-  model=next;
-  progress=Math.min(model.streak,120);
+  model={...next,challenge:calendar,rewardCalendar,challengeStale,rewardCalendarStale};
+  progress=calendar?.cycle?.day||0;
   const state=model.byDate.get(model.date);
   if(state)todayInfo.checkIn={status:state};
   review.hidden=!state&&!today.windowOpen&&!model.pending;
@@ -146,7 +174,9 @@ function applySnapshot(today){
   review.textContent=state||today.windowOpen?messageFor(today):model.pending+' awaiting review · View activity';
   if(!state&&!today.windowOpen&&model.pending)review.onclick=()=>location.hash='activity';
   paintPanel();
-  if(same)return;
+  setMilestones(calendar?.rewards || []);
+  renderChallengePanels();
+  if(same&&progress===before)return;
   if(!previous){
     current=progress;
     document.body.classList.remove('waiting');
@@ -157,12 +187,8 @@ function applySnapshot(today){
   if(tour)stopTour();
   update();
   if(progress!==before)animateProgress(before);
-  if(next.total>previous.total){
+  if(next.total>previous.total)
     notify('+'+xpFor(next.total-previous.total)+' earned · '+xpFor(next.total)+' total');
-    for(const day of milestones){
-      if(previous.best<day&&day<=next.best)notify('Day '+day+' milestone reached');
-    }
-  }
 }
 async function submitPhoto(){
   const file=camera.files[0];
@@ -204,6 +230,8 @@ async function submitPhoto(){
 function leave(){
   leaving=true;
   if(dialog.open)dialog.close();
+  if(profileDialog.open)profileDialog.close();
+  replaceAvatarUrl('');
   clearFile();
   document.body.classList.add('waiting');
   $('#boot').hidden=false;
@@ -238,14 +266,12 @@ if(!client){
     if(member&&session.user.id!==member.id){leaving=true;location.reload();return}
     if(member)return;
     member=session.user;
-    const email=member.email||'Member';
-    profileName.textContent=email;
-    const name=String(member.user_metadata?.first_name||email.split('@')[0]).split(/[._+\d\s-]/)[0];
-    const first=name.length>1&&name.length<=18?name[0].toUpperCase()+name.slice(1):'';
-    const last=String(member.user_metadata?.last_name||'');
-    avatar.textContent=((first||email)[0]+last.slice(0,1)).toUpperCase();
-    $('#hello').dataset.name=first;renderClock();
-    setTimeout(()=>sync(),0);
+    showMemberProfile();
+    setTimeout(() => {
+      void sync();
+      void loadMemberProfile();
+      initializeStepTracking();
+    },0);
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void sync(true)});
   setInterval(()=>{if(!document.hidden)void sync()},20000);

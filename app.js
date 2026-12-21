@@ -31,13 +31,22 @@ const storage = {
   set(key,value) { try { localStorage.setItem('dawnstride-'+key,value); } catch {} }
 };
 const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)');
-const giftDays = [10, 30, 60, 90];
-const milestones = [...giftDays, 120];
+const previewRewards = [
+  [10, 'major'], [30, 'major'], [45, 'small'], [60, 'major'], [70, 'small'],
+  [80, 'small'], [90, 'major'], [98, 'small'], [105, 'small'], [113, 'small'], [120, 'final']
+].map(([day, kind]) => ({day, kind, steps: day * 10000, photos: day}));
+let milestoneDefinitions = previewRewards;
+let milestones = milestoneDefinitions.map(reward => reward.day);
+const giftDays = previewRewards.filter(reward => reward.kind !== 'final').map(reward => reward.day);
 const xpPerDay = 50;
 function xpFor(days) {
   return (days * xpPerDay).toLocaleString('en-IN') + ' XP';
 }
 const colors = ['#52bb81','#ffa923','#a389fb','#ff786b','#ffd961'];
+function rewardColor(day) {
+  const majorIndex = [10, 30, 60, 90, 120].indexOf(day);
+  return colors[majorIndex < 0 ? milestones.indexOf(day) % colors.length : majorIndex] || colors[0];
+}
 const pan = $('.pan');
 const land = $('.landscape');
 const course = $('#course');
@@ -87,7 +96,7 @@ function shade(c,base) {
 function prize(canvas,day,unlocked) {
   canvas.width=256;canvas.height=256;
   const c=canvas.getContext('2d');c.scale(4,4);
-  const base=colors[milestones.indexOf(day)];
+  const base=rewardColor(day);
   if(day===120){
     for(const side of [-1,1]){
       c.beginPath();c.ellipse(32+side*15,23,11,9,0,0,Math.PI*2);
@@ -117,12 +126,25 @@ function prize(canvas,day,unlocked) {
     stroke(c,'#fff',2.6,[[47,47],[50,50],[55,44]]);
   }
 }
-const pins = milestones.map(day=>{
-  const button=document.createElement('button');button.className='pin';
-  button.innerHTML='<canvas></canvas><span>Day '+day+'</span>';
-  button.onclick=()=>openReward(day);
-  $('#stations').append(button);return button;
-});
+let pins = [];
+function setMilestones(definitions) {
+  const changed = !pins.length || definitions.length !== milestoneDefinitions.length ||
+    definitions.some((reward, index) =>
+      reward.day !== milestoneDefinitions[index].day || reward.kind !== milestoneDefinitions[index].kind);
+  milestoneDefinitions = definitions;
+  if (!changed) return;
+  // Guests use the illustrative version. Members receive definitions from the server.
+  milestones = definitions.map(reward => reward.day);
+  pins = definitions.map(({day, kind}) => {
+    const button = document.createElement('button');
+    button.className = 'pin' + (kind === 'small' ? ' smallGift' : '');
+    button.innerHTML = '<canvas></canvas><span>Day ' + day + '</span>';
+    button.onclick = () => openReward(day);
+    return button;
+  });
+  $('#stations').replaceChildren(...pins);
+  layout();
+}
 // Each interval has its own length so the early gift markers stay easy to tap.
 const anchors = [
   [0, .036, .74], [10, .115, .68], [30, .31, .78],
@@ -173,7 +195,7 @@ function drawTrack(value) {
   stroke(c,night?'#c6ef68':'#175e3d',22,complete);
   for(let i=0;i<=120;i++){
     const {x,y}=positions[i],done=i<=value;
-    if(milestones.includes(i)||i===0){
+    if((milestones.includes(i) && milestoneDefinitions.find(reward => reward.day === i).kind !== 'small') || i===0){
       circle(c,x,y,9,done?'#20452a':'#fff9df');
       circle(c,x,y,6,done?'#d2fa78':'#875626');
       circle(c,x,y,3,done?'#1d5636':'#fff3b4');
@@ -261,3 +283,5 @@ function stride(time){
   requestAnimationFrame(stride);
 }
 requestAnimationFrame(stride);
+
+setMilestones(document.body.classList.contains("waiting") ? [] : previewRewards);

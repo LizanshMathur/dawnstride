@@ -1,0 +1,427 @@
+const assert = require('node:assert/strict');
+const {createServer} = require('node:http');
+const {readFile} = require('node:fs/promises');
+const {join} = require('node:path');
+const {createRequire} = require('node:module');
+const {test} = require('node:test');
+
+const fromDeps = createRequire(join(process.env.DAWNSTRIDE_TEST_DEPS || process.cwd(), 'package.json'));
+const {chromium} = fromDeps('playwright-core');
+const types = {html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',webmanifest:'application/manifest+json'};
+const fixture = {
+  date:'2028-01-31', time:'2028-01-31T01:00:00.000Z', start:'2028-01-31',
+  windowOpen:true, status:null, cycle:null, profile:null, lastPath:null,
+  uploads:0, removes:0, photoUploads:0, photoFailure:false, avatarFailure:false,
+  photoReadsFail:false, challengeFails:false, previous:null
+};
+const days = [10,30,45,60,70,80,90,98,105,113,120];
+const major = [10,30,60,90];
+const account = {id:'00000000-0000-4000-8000-000000000001',email:'runner@example.invalid'};
+const addDays = (iso, number) => new Date(Date.parse(iso + 'T00:00:00Z') + number * 86400000).toISOString().slice(0,10);
+let verified = 0;
+
+function snapshot(picked) {
+  const latest = fixture.cycle;
+  const previous = fixture.previous;
+  const cycle = picked && picked === previous?.id ? previous : latest;
+  return {
+    serverTime:fixture.time,localDate:fixture.date,proposedStart:fixture.start,canStart:!latest,
+    latestCycleId:latest?.id,activeCycleId:latest?.id,cycle,
+    cycles:[latest,previous].filter(Boolean),
+    claimsEnabled:false,daily:fixture.daily||null,lifetimeSteps:fixture.daily?.total||0,lastSync:fixture.daily?.syncedAt||null,
+    windows:{
+      morningStart:fixture.date+'T01:00:00Z',morningEnd:fixture.date+'T02:30:00Z',
+      nightStart:fixture.date+'T17:30:00Z',dayEnd:fixture.date+'T18:30:00Z'
+    },
+    rewards:days.map(day => ({
+      day,kind:day===120?'final':major.includes(day)?'major':'small',
+      date:cycle ? addDays(cycle.startDate,day-1) : null,
+      steps:day*10000,photos:day,state:cycle && cycle.day>=day?'locked':'upcoming'
+    }))
+  };
+}
+async function dispatch(method, details) {
+  switch (method) {
+    case 'otp':
+      assert.equal(details.token,'123456');
+      assert.equal(details.email,account.email);
+      verified++;
+      return {data:{session:{user:account}}};
+    case 'history':
+      if(fixture.photoReadsFail) return {error:{message:'Offline'}};
+      return {data:[
+        ...(fixture.status?[{check_in_date:fixture.date,status:fixture.status}]:[]),
+        ...(fixture.history||[])
+      ]};
+    case 'profile':
+      return {data:fixture.profile};
+    case 'dawnstride_today':
+      if(fixture.photoReadsFail) return {error:{message:'Offline'}};
+      return {data:{
+        localDate:fixture.date,photoPath:account.id+'/'+fixture.date+'.jpg',
+        windowOpen:fixture.windowOpen,checkIn:fixture.status?{status:fixture.status}:null
+      }};
+    case 'dawnstride_challenge':
+      return fixture.challengeFails ? {error:{message:'Offline'}} : {data:snapshot(details.p_cycle_id)};
+    case 'dawnstride_start_challenge':
+      assert.equal(details.p_start_date,fixture.start);
+      fixture.cycle ||= {
+        id:'cycle-current', startDate:fixture.start, endDate:addDays(fixture.start,119), phase:'active',
+        day:1, remainingDays:119, qualifyingSteps:0, approvedPhotos:0
+      };
+      return {data:fixture.cycle.id};
+    case 'dawnstride_save_profile': {
+      assert.equal(details.p_revision,fixture.profile?.revision||0);
+      const previousAvatar = fixture.profile?.avatar_path;
+      fixture.profile = {
+        display_name:details.p_display_name,avatar_path:details.p_avatar_path,revision:details.p_revision+1
+      };
+      return {data:{profile:fixture.profile,previousAvatar}};
+    }
+    case 'dawnstride-avatars.upload':
+      fixture.uploads++;
+      if(fixture.avatarFailure) return {error:{message:'Upload failed'}};
+      fixture.lastPath = details.path;
+      assert.match(details.path,/\.jpg$/);
+      assert.ok(details.bytes<=204800 && details.width<=512 && details.height<=512);
+      return {data:{path:details.path}};
+    case 'dawnstride-avatars.remove':
+      fixture.removes++;
+      return {data:details.paths.map(name=>({name}))};
+    case 'dawnstride-check-ins.upload':
+      fixture.photoUploads++;
+      if(fixture.photoFailure||fixture.status) return {error:{message:'Unavailable'}};
+      fixture.status='pending';
+      return {data:{path:details.path}};
+    default:
+      assert.fail('Unexpected request '+method);
+  }
+}
+
+function installMock(account) {
+  let listener;
+  const session = () => localStorage.getItem('mock-session') ? {user:account} : null;
+  function makeImage() {
+    const canvas=document.createElement('canvas');
+    canvas.width=600;canvas.height=300;
+    const context=canvas.getContext('2d');
+    context.fillStyle='#51936a';
+    context.fillRect(0,0,600,300);
+    return new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
+  }
+  window.makeTestImage=makeImage;
+  window.supabase={
+    createClient:()=>({
+      auth:{
+        onAuthStateChange(callback) {
+          listener=callback;
+          setTimeout(()=>callback('INITIAL_SESSION',session()),0);
+        },
+        signInWithOtp:async()=>({}),
+        getSession:async()=>({data:{session:{...session(),access_token:'mock-access'}}}),
+        async verifyOtp(details) {
+          const result=await window.mockRpc('otp',details);
+          localStorage.setItem('mock-session','true');
+          listener('SIGNED_IN',session());
+          return result;
+        },
+        async signOut() {
+          localStorage.removeItem('mock-session');
+          listener('SIGNED_OUT');
+          return {};
+        }
+      },
+      rpc:(name,params={})=>window.mockRpc(name,params),
+      from(name) {
+        const query = {
+          select:()=>query,eq:()=>query,order:()=>query,limit:()=>query,lt:()=>query,
+          maybeSingle:()=>window.mockRpc('profile',{}),
+          then:resolve=>window.mockRpc('history',{}).then(resolve)
+        };
+        if(!['dawnstride_check_ins','dawnstride_profiles'].includes(name)) throw new Error('Unexpected table');
+        return query;
+      },
+      storage:{
+        from:bucket=>({
+          async upload(path,blob) {
+            const bitmap=await createImageBitmap(blob);
+            const details={path,bytes:blob.size,width:bitmap.width,height:bitmap.height};
+            bitmap.close();
+            return window.mockRpc(bucket+'.upload',details);
+          },
+          remove:paths=>window.mockRpc(bucket+'.remove',{paths}),
+          download:async()=>({data:await makeImage()})
+        })
+      }
+    })
+  };
+}
+
+test('guest and signed-in dashboard, OTP, photo workflow, profile and connection states', async () => {
+  const server = createServer(async (request,response) => {
+    try {
+      const path = new URL(request.url,'http://localhost').pathname;
+      const file = path==='/' ? 'index.html' : path.slice(1);
+      if(!/^[a-z0-9.-]+$/i.test(file)) throw new Error('Invalid asset path');
+      const data = await readFile(join('public',file));
+      response.writeHead(200,{'Content-Type':types[file.split('.').at(-1)]});
+      response.end(data);
+    } catch {
+      response.writeHead(404);
+      response.end();
+    }
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
+  let browser;
+  try {
+    browser=await chromium.launch({
+      executablePath:process.env.DAWNSTRIDE_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      headless:true
+    });
+    const context=await browser.newContext({viewport:{width:340,height:860},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    await context.route('**/*',route=>{
+      const url=route.request().url();
+      if(url.startsWith(origin)) return route.continue();
+      if(url.startsWith('https://cdn.jsdelivr.net/npm/@supabase/')) return route.fulfill({
+        contentType:'application/javascript',body:'('+installMock.toString()+')('+JSON.stringify(account)+');'
+      });
+      return route.abort();
+    });
+    const page=await context.newPage();
+    page.setDefaultTimeout(8000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.exposeFunction('mockRpc',dispatch);
+    const text = async (selector, expression) => page.waitForFunction(
+      ({selector,source,flags})=>new RegExp(source,flags).test(document.querySelector(selector)?.textContent||''),
+      {selector,source:expression.source,flags:expression.flags}
+    );
+    const view = (selector,state='visible')=>page.locator(selector).waitFor({state});
+    const button = selector=>page.locator(selector).click();
+    const noOverflow = async () => assert.ok(await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
+    ));
+    await page.goto(origin);
+    await text('#day',/Day 24/);
+    await text('#trackXP',/1,200 XP/);
+    assert.equal(await page.locator('.pin').count(),11);
+    assert.equal(await page.locator('.pin.smallGift').count(),6);
+    await view('#runner');
+    await noOverflow();
+
+    await button('#theme');
+    await view('html.dark');
+    await page.reload();
+    await view('html.dark');
+    await button('#theme');
+    await view('html.dark','hidden');
+    await button('#play');
+    await text('.eyebrow',/Journey preview/);
+    await button('#play');
+    await text('#day',/Day 24/);
+    await button('#guideLink');
+    await button('#try-check-in');
+    await text('#demo-feedback',/would count/);
+    await button('#guide .dismiss');
+    await button('#downloadLink');
+    await view('#install[open]');
+    await button('#install .dismiss');
+    await button('nav a[href="#rewards"]');
+    await view('#shelf .reward >> nth=0');
+    await button('#expand');
+    await page.locator('#filter').fill('Small gift');
+    assert.equal(await page.locator('#shelf .reward:not([hidden])').count(),6);
+    await button('#shelf .reward:not([hidden]) >> nth=0');
+    await text('#contents',/Illustrative reward/);
+    await button('#close');
+    await button('nav a[href="#dashboard"]');
+
+    await button('#checkin');
+    await view('#login[open]');
+    await button('#login .dismiss');
+    await text('#trackXP',/1,200 XP/);
+    assert.equal(verified,0);
+    await button('#checkin');
+    await page.locator('#member-email').fill(account.email);
+    await button('#request-code button');
+    await page.locator('#member-code').fill('123456');
+    await button('#verify-code [type=submit]');
+    await page.waitForURL('**/dashboard.html');
+    await text('#trackXP',/^0 XP$/);
+    await text('#day',/^Day 0$/);
+    await view('#startCycle');
+    await text('#stepStatus',/Background step tracking requires the native app/);
+    await noOverflow();
+    await button('#theme');
+    await view('html.dark');
+    await noOverflow();
+    await button('#startCycle');
+    await text('#startConfirmation',/31 Jan 2028/);
+    await button('#contents .actions button');
+    await text('#day',/^Day 1$/);
+    await text('#nextTitle',/9 Feb 2028/);
+    await page.clock.setFixedTime(new Date('2041-08-19T06:00:00Z'));
+    await page.reload();
+    await text('#day',/^Day 1$/);
+    await text('.date',/2028/);
+    await view('html.dark');
+    await page.setViewportSize({width:1280,height:900});
+    await noOverflow();
+    await button('#theme');
+    await view('html.dark','hidden');
+    await noOverflow();
+    await page.setViewportSize({width:340,height:860});
+
+    const file = {
+      name:'fixture.jpg',mimeType:'image/jpeg',
+      buffer:Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await (await window.makeTestImage()).arrayBuffer()))))
+    };
+    await button('#profile');
+    await button('#editProfile');
+    await view('#profileDialog[open]');
+    await page.locator('#displayName').fill('Anya <runner>');
+    await page.locator('#avatarFile').setInputFiles(file);
+    await text('#profileStatus',/Photo ready/);
+    await view('#profilePreview img');
+    await button('#saveProfile');
+    await view('#profileDialog[open]','hidden');
+    await text('#hello',/Anya <runner>/);
+    assert.equal(await page.locator('#hello runner').count(),0);
+    assert.ok(fixture.profile.avatar_path);
+    await view('#profile img');
+    await page.reload();
+    await view('#profile img');
+    await button('#profile');
+    await button('#editProfile');
+    await view('#removeAvatar');
+    fixture.avatarFailure=true;
+    await page.locator('#avatarFile').setInputFiles(file);
+    await text('#profileStatus',/Photo ready/);
+    await button('#saveProfile');
+    await text('#profileStatus',/Couldn’t confirm the save/);
+    assert.ok(fixture.profile.avatar_path);
+    fixture.avatarFailure=false;
+    await page.locator('#avatarFile').setInputFiles(file);
+    await text('#profileStatus',/Photo ready/);
+    const initialAvatar = fixture.profile.avatar_path;
+    await button('#saveProfile');
+    await view('#profileDialog[open]','hidden');
+    assert.notEqual(fixture.profile.avatar_path,initialAvatar);
+    assert.equal(fixture.removes,2);
+    await button('#profile');
+    await button('#editProfile');
+    await view('#removeAvatar');
+    await button('#removeAvatar');
+    await button('#saveProfile');
+    await view('#profileDialog[open]','hidden');
+    assert.equal(fixture.profile.avatar_path,null);
+    await view('#profile img','hidden');
+    assert.equal(fixture.removes,3);
+
+    await button('#checkin');
+    await text('#photoStatus',/Check-in is open/);
+    fixture.photoFailure=true;
+    await page.locator('#camera').setInputFiles(file);
+    await page.locator('#confirm button').focus();
+    await page.keyboard.down('Enter');
+    await text('#photoStatus',/Upload unconfirmed/);
+    await page.keyboard.up('Enter');
+    fixture.photoFailure=false;
+    await page.locator('#confirm button').focus();
+    await page.keyboard.down('Enter');
+    await text('#photoStatus',/Awaiting review/);
+    await page.keyboard.up('Enter');
+    await view('#photoTools','hidden');
+    assert.equal(fixture.photoUploads,2);
+    await button('#checkStatus');
+    await text('#photoStatus',/Awaiting review/);
+    assert.equal(fixture.photoUploads,2);
+    fixture.status='accepted';
+    await button('#checkStatus');
+    await text('#photoStatus',/Photo accepted/);
+    await button('#close');
+    await text('#trackXP',/^50 XP$/);
+    await text('#streak',/1 day/);
+    await button('nav a[href="#activity"]');
+    await text('#activityXP',/1 accepted/);
+    assert.ok(await page.locator('#dates button[aria-label*="Accepted"]').count()>0);
+    fixture.status='rejected';
+    await button('#refresh');
+    await text('#activityXP',/0 accepted/);
+
+    fixture.windowOpen=false;
+    fixture.status=null;
+    fixture.history=[{check_in_date:'2028-01-30',status:'accepted'}];
+    await button('nav a[href="#dashboard"]');
+    await button('#refresh');
+    await text('#xp',/^50 XP$/);
+    await text('#streak',/^0 days$/);
+    await button('#checkin');
+    await text('#photoStatus',/Check-in is closed/);
+    await view('#photoTools','hidden');
+    fixture.photoReadsFail=true;
+    await button('#checkStatus');
+    await text('#photoStatus',/Couldn’t confirm/);
+    await button('#close');
+    fixture.photoReadsFail=false;
+    fixture.challengeFails=true;
+    await button('#refresh');
+    await text('#cycleStatus',/Couldn’t sync challenge/);
+    fixture.challengeFails=false;
+    fixture.previous={
+      id:'cycle-archive',startDate:'2027-09-01',endDate:'2027-12-29',day:120,phase:'closed',
+      remainingDays:0,qualifyingSteps:100000,approvedPhotos:8
+    };
+    await button('#refresh');
+    await button('nav a[href="#rewards"]');
+    await view('#rewardCycle');
+    await page.locator('#rewardCycle').selectOption('cycle-archive');
+    await text('#rewardSummary',/1 Sept? 2027/);
+    await text('#rewardAvailability',/claims are paused/i);
+    await button('#shelf .reward >> nth=0');
+    await text('#milestonePhotos',/8 of 10/);
+    await button('#close');
+    await button('#profile');
+    await button('#signOut');
+    await page.waitForURL('**/index.html#daily');
+    await view('#login[open]');
+    await text('#trackXP',/1,200 XP/);
+    await page.addInitScript(() => {
+      let state='permission_needed';
+      let attempts=0;
+      window.Capacitor={
+        getPlatform:()=> 'android',
+        isNativePlatform:()=>true,
+        isPluginAvailable:name=>name==='DawnStrideSteps',
+        registerPlugin:()=>({
+          status:async()=>({state}),
+          requestPermissions:async()=>({state: state = state==='permission_needed'?'permission_denied':'ready'}),
+          sync:async ({accessToken}) => {
+            if(accessToken!=='mock-access') throw new Error('Missing member session');
+            return {state: state = ++attempts===1?'offline':'ready'};
+          }
+        })
+      };
+      localStorage.setItem('mock-session','true');
+    });
+    await page.goto(origin+'/dashboard.html');
+    await text('#stepStatus',/Allow access/);
+    await button('#syncSteps');
+    await text('#stepStatus',/Step access is off/);
+    await button('#syncSteps');
+    await text('#stepStatus',/Offline/);
+    fixture.daily = {total:15000,qualifying:5500,morning:4200,night:1300,
+      source:'android_health_connect',verification:'verified',syncedAt:fixture.time};
+    await button('#syncSteps');
+    await text('#stepStatus',/Step sync is available/);
+    await text('#dailyTotal',/15,000/);
+    await text('#dailyQualifying',/5,500 verified window steps/);
+    await text('#stepSource',/Health Connect.*Verified/);
+    assert.equal(await page.locator('#stepArc').evaluate(el=>el.style.strokeDasharray),'100, 100');
+    assert.deepEqual(errors,[]);
+  } finally {
+    if(browser) await browser.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});

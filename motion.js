@@ -46,12 +46,12 @@ function setMenu(open){
 }
 avatar.onclick=()=>setMenu(menu.hidden);
 document.addEventListener('click',event=>{
-  if(!avatar.contains(event.target))setMenu(false);
+  if(!avatar.contains(event.target)&&!menu.contains(event.target))setMenu(false);
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!menu.hidden){setMenu(false);avatar.focus()}
 });
-$('#myCards').onclick=()=>location.hash='rewards';
+$('#myCards').onclick=()=>{setMenu(false);location.hash='rewards'};
 for(const btn of [$('#checkin'),$('#tour'),$('#play')]){
   btn.addEventListener('pointermove',event=>{
     if(event.pointerType!=='mouse'||prefersReduced.matches)return;
@@ -147,7 +147,7 @@ function filterRewards(){
   const needle=input.value.trim().toLowerCase();
   const cards=$$('#shelf button');
   cards.forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(needle));
-  $('#empty').hidden=cards.some(card=>!card.hidden);
+  $('#empty').hidden=!needle||cards.some(card=>!card.hidden);
 }
 function closeSearch(){
   input.value='';
@@ -168,12 +168,15 @@ $('#expand').onclick=()=>{
   input.tabIndex=0;input.focus();
 };
 function refreshRewards(){
-  const percent=Math.round(progress/120*100);
+  const rewardDay=model.member?(model.rewardCalendar?.cycle?.day||0):progress;
+  const percent=Math.round(rewardDay/120*100);
   $('#liquid').style.setProperty('--level',percent+'%');
   $('#liquid span').textContent=percent+'%';
-  $('#liquid').setAttribute('aria-valuenow',progress);
-  const next=nextReward(model.best);
-  $('#remaining').textContent=next?'Next milestone · Day '+next:'All milestones reached';
+  $('#liquid').setAttribute('aria-valuenow',rewardDay);
+  const upcoming=model.member && model.rewardCalendar?.rewards.find(reward=>reward.state==='upcoming');
+  const next=model.member?upcoming?.day:nextReward(model.best);
+  $('#remaining').textContent=next?'Next milestone · Day '+next:
+    model.member?'Review milestone status':'All milestones reached';
   filterRewards();
 }
 closeSearch();
