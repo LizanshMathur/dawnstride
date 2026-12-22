@@ -9,12 +9,12 @@
 <link rel="icon" href="dawnstride-mark.png">
 <link rel="apple-touch-icon" href="dawnstride-mark.png">
 <meta name="description" content="Build a 120-day outdoor streak with morning photo check-ins. Explore the running track, milestones and daily XP.">
-<link rel="stylesheet" href="dashboard.css?v=4">
+<link rel="stylesheet" href="dashboard.css?v=5">
 <link rel="stylesheet" href="styles.css?v=4">
 <link rel="preload" href="valley.png" as="image">
 <script defer src="app.js?v=2"></script>
 <script defer src="motion.js?v=2"></script>
-<script defer src="state.js?v=2"></script>
+<script defer src="state.js?v=3"></script>
 <script defer src="site.js?v=4"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script defer src="check-in.js?v=4"></script>
@@ -69,9 +69,9 @@
     <div class="scrollhint">Swipe to explore</div>
   </section>
   <div class="stats">
-   <button class="stat panel" data-detail="streak"><span class="badge fire"><i data-icon="fire"></i></span><span class="details">Sample streak<strong id="streak"></strong></span><span class="trend" id="trend1"></span></button>
-   <button class="stat panel" data-detail="xp"><span class="badge zap"><i data-icon="bolt"></i></span><span class="details">Sample XP<strong id="xp"></strong></span><span class="trend" id="trend2"></span></button>
-   <button class="stat panel" data-detail="cards"><span class="badge green"><i data-icon="gift"></i></span><span class="details">Gift milestones<strong id="gifts"></strong></span><span id="miniCards"></span></button>
+   <button class="stat panel" data-detail="streak"><span class="badge fire"><i data-icon="fire"></i></span><span class="details"><span data-preview-label="Preview streak">Sample streak</span><strong id="streak"></strong></span><span class="trend" id="trend1"></span></button>
+   <button class="stat panel" data-detail="xp"><span class="badge zap"><i data-icon="bolt"></i></span><span class="details"><span data-preview-label="Preview XP">Sample XP</span><strong id="xp"></strong></span><span class="trend" id="trend2"></span></button>
+   <button class="stat panel" data-detail="cards"><span class="badge green"><i data-icon="gift"></i></span><span class="details"><span data-preview-label="Preview milestones">Gift milestones</span><strong id="gifts"></strong></span><span id="miniCards"></span></button>
   </div>
   <div class="row">
     <section class="panel week">

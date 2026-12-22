@@ -4,7 +4,7 @@ The privacy update is prepared on `feature/privacy-controls`, based on GitHub ma
 
 ## Approved experience
 
-The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) and checked-in landscape guide the design. The root preview and authenticated dashboard use the same panoramic track, two-legged runner, dots, gift art, theme switch, XP and interaction code. Smaller gifts join the main markers on the track. The public Day 24 example and journey replay are illustrative. Guests can explore Activity, Rewards, the installation guide and shoe-based photo guide before signing in.
+The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) and checked-in landscape guide the design. The root preview and authenticated dashboard use the same panoramic track, two-legged runner, dots, gift art, theme switch, XP and interaction code. Smaller gifts join the main markers on the track. The public Day 24 example and journey replay are illustrative. Guests can explore Activity, Rewards, the installation guide and shoe-based photo guide before signing in. Play Journey labels simulated XP, streak and milestones in both views, awards 50 preview XP per simulated day, and restores the underlying display when stopped or completed. Preview progress is never sent to Supabase.
 
 ## Current rules
 
@@ -20,4 +20,4 @@ The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) 
 
 ## Verification
 
-The 21-asset build, four Node tests and eight Deno tests passed locally. PostgreSQL and Chromium covered challenge behavior, Google Health, retention, ownership, OTP, retry and deletion. Local Wrangler served the legal routes and legacy dashboard URLs, preserved OAuth return parameters, and rejected private source and configuration paths. Live Supabase, scheduled Cron execution, installed-PWA OAuth and actual provider deletion remain staging checks. See the [privacy release notes](docs/privacy-release.md) for remaining risks.
+The 21-asset build, six Node tests, including both journey regressions, and eight Deno tests passed locally. PostgreSQL and Chromium covered challenge behavior, Google Health, retention, ownership, OTP, retry and deletion. Local Wrangler served the legal routes and legacy dashboard URLs, preserved OAuth return parameters, and rejected private source and configuration paths. Live Supabase, scheduled Cron execution, installed-PWA OAuth and actual provider deletion remain staging checks. See the [privacy release notes](docs/privacy-release.md) for remaining risks.

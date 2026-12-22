@@ -29,17 +29,13 @@ function displayMemberDay(day) {
   const calendar = model.challenge;
   const rewards = calendar?.rewards || [];
   const next = rewards.find(reward => reward.state === 'upcoming');
-  $('#day').textContent = 'Day ' + day;
-  $('#trackXP').textContent = xpFor(model.total);
-  $('#streak').innerHTML = model.streak + ' <small>' + (model.streak === 1 ? 'day' : 'days') + '</small>';
-  $('#xp').textContent = xpFor(model.total);
+  paintTrackCounts(day, model.total, model.streak);
   $('#gifts').textContent = calendar
     ? rewards.filter(reward => confirmedRewardStates.has(reward.state) &&
         !(calendarIsStale(calendar) && reward.state === 'eligible')).length + ' of ' + rewards.length
     : '—';
   const phase = calendar?.cycle?.phase;
-  $('#target').textContent = tour ? 'Previewing the full journey'
-    : challengeStale ? 'Refresh to confirm challenge progress'
+  $('#target').textContent = challengeStale ? 'Refresh to confirm challenge progress'
     : phase === 'scheduled' ? 'Starts ' + dateText(calendar.cycle.startDate)
     : !phase ? 'Start your personal challenge'
     : phase === 'closed' || phase === 'reconciling' ? 'Cycle complete'
@@ -47,13 +43,7 @@ function displayMemberDay(day) {
   pins.forEach((pin, index) => {
     const reward = rewards[index];
     const unlocked = confirmedRewardStates.has(reward.state) && !(calendarIsStale(calendar) && reward.state === 'eligible');
-    if (pin.dataset.unlocked !== String(unlocked)) {
-      prize(pin.querySelector('canvas'), reward.day, unlocked);
-      pin.dataset.unlocked = unlocked;
-    }
-    pin.setAttribute('aria-label', 'Day ' + reward.day + ' · ' + rewardTitle(reward) + ' · ' + rewardStatus(reward, calendar));
-    pin.classList.toggle('earned', unlocked);
-    pin.classList.toggle('next', calendar.cycle && reward.day === next?.day);
+    paintMilestone(pin, reward, unlocked, Boolean(calendar.cycle && reward.day === next?.day), rewardStatus(reward, calendar));
   });
 }
 

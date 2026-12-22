@@ -99,32 +99,48 @@ function renderDates(){
 }
 $('#prev').onclick=()=>{monthOffset--;renderDates()};
 $('#next').onclick=()=>{monthOffset++;renderDates()};
+function paintTrackCounts(day, xpDays, streak){
+  $('#day').textContent='Day '+day;
+  $('#trackXP').textContent=$('#xp').textContent=xpFor(xpDays);
+  $('#streak').innerHTML=streak+' <small>'+(streak===1?'day':'days')+'</small>';
+}
+function paintMilestone(pin, reward, unlocked, next, status){
+  if(pin.dataset.unlocked!==String(unlocked)){
+    prize(pin.querySelector('canvas'),reward.day,unlocked);
+    pin.dataset.unlocked=unlocked;
+  }
+  pin.setAttribute('aria-label','Day '+reward.day+' · '+rewardTitle(reward)+' · '+status);
+  pin.classList.toggle('earned',unlocked);
+  pin.classList.toggle('next',next);
+}
 function displayDay(day){
   if(model.member){displayMemberDay(day);return}
-  const best=tour?day:model.best;
-  const total=tour?day:model.total;
-  const streak=tour?day:model.streak;
-  $('#day').textContent='Day '+day;
-  $('#trackXP').textContent=xpFor(total);
-  $('#streak').innerHTML=streak+' <small>'+(streak===1?'day':'days')+'</small>';
-  $('#xp').textContent=xpFor(total);
-  $('#gifts').innerHTML=earned(best)+' <small>of '+giftDays.length+'</small>';
-  const next=nextReward(best);
+  paintTrackCounts(day,model.total,model.streak);
+  $('#gifts').innerHTML=earned(model.best)+' <small>of '+giftDays.length+'</small>';
+  const next=nextReward(model.best);
   const left=next-day;
   const gap=left+(left===1?' day':' days');
   $('#target').textContent=!next?'All milestones reached!':gap+' to '+(next===120?'your medal':'your next gift card');
   pins.forEach((pin,i)=>{
-    const m=milestones[i];
-    const unlocked=m<=best;
-    if(pin.dataset.unlocked!==String(unlocked)){
-      prize(pin.querySelector('canvas'),m,unlocked);
-      pin.dataset.unlocked=unlocked;
-      pin.setAttribute('aria-label','Day '+m+' · '+(m===120?'Medal and free year':'Gift card')+(unlocked?' · Earned':' · Upcoming'));
-    }
-    pin.classList.toggle('earned',unlocked);
-    pin.classList.toggle('next',m===next);
+    const reward=milestoneDefinitions[i];
+    const unlocked=reward.day<=model.best;
+    paintMilestone(pin,reward,unlocked,reward.day===next,unlocked?'Illustrative unlock':'Upcoming');
   });
 }
+
+function displayTourDay(day){
+  // Preview counts come only from the animation, never from the member model.
+  paintTrackCounts(day,day,day);
+  $('.you').textContent='Day '+day;
+  $('#gifts').innerHTML=milestones.filter(m=>m<=day).length+' <small>of '+milestones.length+'</small>';
+  const next=nextReward(day);
+  pins.forEach((pin,i)=>{
+    const reward=milestoneDefinitions[i];
+    const reached=reward.day<=day;
+    paintMilestone(pin,reward,reached,reward.day===next,reached?'Preview milestone reached':'Preview milestone ahead');
+  });
+}
+
 function update(){
   displayDay(progress);
   $('#activityXP').textContent=model.total+' accepted · '+model.pending+' pending · '+xpFor(model.total)+' earned';
@@ -147,12 +163,29 @@ function update(){
   }
   refreshRewards();
   renderDates();
-  $('#play').innerHTML=icon(tour?'stop':'play')+'<span class="playtext">'+(tour?'Stop preview':'Play journey')+'</span>';
-  $('#play').setAttribute('aria-label',tour?'Stop preview':'Play journey');
+  renderPlayButton();
+}
+function renderPlayButton(){
+  const label=tour?'Stop preview':'Play journey';
+  $('#play').innerHTML=icon(tour?'stop':'play')+'<span class="playtext">'+label+'</span>';
+  $('#play').setAttribute('aria-label',label);
+}
+const statLabels=$$('.stat [data-preview-label]').map(label=>[label,label.textContent]);
+function setTourLabels(){
+  $('.stats').classList.toggle('is-preview',tour);
+  statLabels.forEach(([label,actual])=>{
+    label.textContent=tour?label.dataset.previewLabel:actual;
+  });
 }
 function stopTour(){
   cancelAnimationFrame(animation);
-  tour=false;$('.eyebrow').innerHTML=icon('flag')+'120-day challenge';current=progress;$('.you').textContent='You';update();drawTrack(current);follow(current);
+  tour=false;
+  current=progress;
+  setTourLabels();
+  $('.eyebrow').innerHTML=icon('flag')+'120-day challenge';
+  $('.you').textContent='You';
+  if(model.member)setMilestones(model.challenge?.rewards || []);
+  update();drawTrack(current);follow(current);
 }
 function rewardTitle(reward) {
   return {major:'Major gift', small:'Small gift', final:'Final reward'}[reward.kind];
@@ -164,31 +197,38 @@ function rewardArt(reward) {
 }
 function playTour(){
   if(tour){stopTour();return}
+  if(!model)return;
   cancelAnimationFrame(animation);
-  tour=true;update();$('.eyebrow').textContent='Journey preview';
-  let start;
-  const duration=prefersReduced.matches?13000:19000;
-  const stops=[0,...(milestones.length?milestones:previewRewards.map(reward=>reward.day))];
+  tour=true;
+  current=0;
+  if(!milestones.length)setMilestones(previewRewards);
+  setTourLabels();
+  renderPlayButton();
+  $('.eyebrow').textContent='Journey preview';
+  $('#target').textContent='Simulated progress · No XP or rewards earned';
+  displayTourDay(0);
+  const reduced=prefersReduced.matches;
+  const duration=reduced?13000:19000;
+  const stops=[0,...milestones];
   const segments=stops.length-1;
-  let last=-1;
+  let start;
+  let last=0;
   function tick(now){
     start??=now;
     const part=Math.min(segments,(now-start)/duration*segments);
     const index=Math.min(segments-1,Math.floor(part));
     const fraction=Math.min(1,(part-index)*1.25);
-    const t=prefersReduced.matches?Math.floor(fraction):fraction;
+    const t=reduced?Math.floor(fraction):fraction;
     current=stops[index]+(stops[index+1]-stops[index])*t;
     const day=Math.floor(current);
     if(day!==last){
-      $('.you').textContent='Day '+day;
-      displayDay(day);last=day;
-      $('#target').textContent=model.member?'Previewing the full journey':day===120?'Journey complete':milestones.includes(day)?'Illustrative milestone':'Previewing the full journey';
+      displayTourDay(day);last=day;
     }
     drawTrack(current);follow(current);
     if(part<segments)animation=requestAnimationFrame(tick);
     else{
       stopTour();
-      showModal('Journey preview complete','<p>Day 120 is the final milestone in the 120-day challenge.</p>','<canvas></canvas><small>Journey preview complete</small>',[['Back to dashboard',()=>dialog.close()]]);
+      showModal('Journey preview complete','<p>Simulated Day 120 · '+xpFor(120)+'. This preview does not award XP or rewards.</p>','<canvas></canvas>',[['Back to dashboard',()=>dialog.close()]]);
       prize($('#contents canvas'),120,true);
     }
   }

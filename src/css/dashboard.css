@@ -84,6 +84,7 @@ button.panel:hover{border-color:#849d88}
 .details strong{display:block;color:var(--ink);margin-top:3px;letter-spacing:-.05em;font-weight:760;font-size:1.85rem}
 .details small{font-size:1rem;font-weight:580;letter-spacing:-.02em}
 .trend,#miniCards{margin-left:auto;display:block;width:30%;max-width:105px}
+.stats.is-preview .trend{visibility:hidden}
 .trend svg,#miniCards svg{width:100%;height:auto}
 .row{grid-template-columns:2.05fr 1fr}
 .week,.upcoming,.month{padding:24px 28px}

@@ -174,7 +174,7 @@ function applySnapshot(today, calendar, rewardCalendar){
   review.textContent=state||today.windowOpen?messageFor(today):model.pending+' awaiting review · View activity';
   if(!state&&!today.windowOpen&&model.pending)review.onclick=()=>location.hash='activity';
   paintPanel();
-  setMilestones(calendar?.rewards || []);
+  if(!tour)setMilestones(calendar?.rewards || []);
   renderChallengePanels();
   if(same&&progress===before)return;
   if(!previous){
@@ -185,7 +185,7 @@ function applySnapshot(today, calendar, rewardCalendar){
     return;
   }
   if(tour)stopTour();
-  update();
+  else update();
   if(progress!==before)animateProgress(before);
   if(next.total>previous.total)
     notify('+'+xpFor(next.total-previous.total)+' earned · '+xpFor(next.total)+' total');

@@ -160,7 +160,7 @@ function installMock(account) {
   };
 }
 
-test('guest and signed-in dashboard, OTP, photo workflow, profile and connection states', async () => {
+test('guest and signed-in dashboard, OTP, photo workflow, profile and connection states', async t => {
   const server = createServer(async (request,response) => {
     try {
       const path = new URL(request.url,'http://localhost').pathname;
@@ -222,7 +222,12 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     page.setDefaultTimeout(8000);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.exposeFunction('mockRpc',dispatch);
+    await page.clock.install();
+    const rpcCalls=[];
+    await page.exposeFunction('mockRpc',(method,details)=>{
+      rpcCalls.push(method);
+      return dispatch(method,details);
+    });
     const text = async (selector, expression) => page.waitForFunction(
       ({selector,source,flags})=>new RegExp(source,flags).test(document.querySelector(selector)?.textContent||''),
       {selector,source:expression.source,flags:expression.flags}
@@ -232,6 +237,22 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     const noOverflow = async () => assert.ok(await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
     ));
+    const journey = () => page.evaluate(() => ({
+      day:document.querySelector('#day').textContent,
+      trackXP:document.querySelector('#trackXP').textContent,
+      xp:document.querySelector('#xp').textContent,
+      streak:document.querySelector('#streak').textContent,
+      milestones:document.querySelector('#gifts').textContent,
+      labels:[...document.querySelectorAll('.stat [data-preview-label]')].map(label=>label.textContent),
+      markers:[...document.querySelectorAll('.pin')].map(pin=>[pin.classList.contains('earned'),pin.getAttribute('aria-label')])
+    }));
+    const assertSimulated = (snapshot,day) => {
+      assert.equal(snapshot.day,'Day '+day);
+      assert.equal(snapshot.trackXP,(day*50).toLocaleString('en-IN')+' XP');
+      assert.equal(snapshot.xp,snapshot.trackXP);
+      assert.equal(snapshot.streak,day+(day===1?' day':' days'));
+      assert.deepEqual(snapshot.labels,['Preview streak','Preview XP','Preview milestones']);
+    };
     await page.goto(origin);
     for(const path of ['/privacy','/terms']){
       const legal = await page.request.get(origin+path);
@@ -253,10 +274,30 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await view('html.dark');
     await button('#theme');
     await view('html.dark','hidden');
-    await button('#play');
-    await text('.eyebrow',/Journey preview/);
-    await button('#play');
-    await text('#day',/Day 24/);
+    await t.test('guest replay simulates XP and milestones, then restores the sample',async()=>{
+      const sample=await journey();
+      const before=rpcCalls.length;
+      await button('#play');
+      await text('.eyebrow',/^Journey preview$/);
+      await text('#target',/Simulated progress/);
+      await page.clock.runFor(1250);
+      const simulated=await journey();
+      assertSimulated(simulated,10);
+      assert.equal(simulated.milestones,'1 of 11');
+      assert.match(simulated.markers[0][1],/Preview milestone reached/);
+      assert.match(simulated.markers[1][1],/Preview milestone ahead/);
+      await noOverflow();
+      await button('#play');
+      assert.deepEqual(await journey(),sample);
+      await button('#play');
+      await page.clock.runFor(32);
+      await page.clock.fastForward(14000);
+      await view('#dialog[open]');
+      await text('#contents',/Simulated Day 120 · 6,000 XP/);
+      assert.deepEqual(await journey(),sample);
+      assert.deepEqual(rpcCalls.slice(before),[]);
+      await button('#close');
+    });
     await button('#guideLink');
     await button('#try-check-in');
     await text('#demo-feedback',/would count/);
@@ -380,6 +421,43 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await button('#close');
     await text('#trackXP',/^50 XP$/);
     await text('#streak',/1 day/);
+    await t.test('member replay increments 50 XP per day and restores actual progress',async()=>{
+      const actual=await journey();
+      assert.equal(actual.xp,'50 XP');
+      assert.equal(actual.streak,'1 day');
+      assert.equal(actual.milestones,'0 of 11');
+      const before=rpcCalls.length;
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await button('nav a[href="#rewards"]');
+      await button('#tour');
+      await text('.eyebrow',/^Journey preview$/);
+      await page.clock.runFor(550);
+      const first=await journey();
+      const day=Number(first.day.split(' ')[1]);
+      assert.ok(day>1 && day<10,first.day);
+      assertSimulated(first,day);
+      assert.equal(first.milestones,'0 of 11');
+      await page.clock.runFor(1400);
+      const later=await journey();
+      const laterDay=Number(later.day.split(' ')[1]);
+      assert.ok(laterDay>=10 && laterDay<30,later.day);
+      assertSimulated(later,laterDay);
+      assert.equal(later.milestones,'1 of 11');
+      assert.equal(later.markers[0][0],true);
+      assert.match(later.markers[0][1],/Preview milestone reached/);
+      await button('#play');
+      assert.deepEqual(await journey(),actual);
+      await button('#play');
+      await page.clock.runFor(32);
+      await page.clock.fastForward(20000);
+      await view('#dialog[open]');
+      await text('#contents',/Simulated Day 120 · 6,000 XP/);
+      assert.deepEqual(await journey(),actual);
+      assert.ok(rpcCalls.slice(before).every(method=>
+        ['dawnstride_today','dawnstride_challenge','history'].includes(method)));
+      await button('#close');
+      await page.emulateMedia({reducedMotion:'reduce'});
+    });
     await button('nav a[href="#activity"]');
     await text('#activityXP',/1 accepted/);
     assert.ok(await page.locator('#dates button[aria-label*="Accepted"]').count()>0);

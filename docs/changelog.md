@@ -1,5 +1,9 @@
 # Changelog
 
+## Journey preview
+
+- Play Journey now animates 50 preview XP per simulated day and shows a simulated streak and milestone count. Stopping or completing the replay restores member progress or the guest sample.
+
 ## Privacy controls and repository layout
 
 - Added the Privacy & account dialog, permanent account deletion, Google Health consent, and public privacy and terms pages.
