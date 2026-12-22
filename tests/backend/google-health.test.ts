@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import {handler, loadConfig} from "./handler.ts";
-import {digest, ProviderError, randomSecret, rollup, scope, unseal} from "./google.ts";
+import {handler, loadConfig} from "../../supabase/functions/google-health/handler.ts";
+import {digest, ProviderError, randomSecret, rollup, scope, unseal} from "../../supabase/functions/google-health/google.ts";
 
 const providerUrl = "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:rollUp";
 const first = "00000000-0000-4000-8000-000000000101";
@@ -124,11 +124,12 @@ Deno.test("OAuth owner and tab proof, fixed callback, code confidentiality, PKCE
   const post = (action: string, body = {}, authorization = bearer, requestOrigin = origin) =>
     app(new Request("https://database.example.invalid/functions/v1/google-health",{
       method:"POST",headers:{Origin:requestOrigin,Authorization:"Bearer "+authorization},
-      body:JSON.stringify({action,...body})
+      body:JSON.stringify({action,...(action === "start" ? {consent:true} : {}),...body})
     }));
   assert.equal((await post("start",{},bearer,"https://other.example.invalid")).status,403);
   assert.equal((await post("start",{},"invalid-authorization-token")).status,401);
   assert.equal((await post("start",{},bearer+"-other")).status,403);
+  assert.equal((await post("start",{consent:false})).status,400);
   const started = await (await post("start")).json();
   const google = new URL(started.url);
   challenge = google.searchParams.get("code_challenge")!;
@@ -156,7 +157,7 @@ Deno.test("OAuth owner and tab proof, fixed callback, code confidentiality, PKCE
 
 Deno.test("refresh errors give reconnect, unlinked account and API throttling without writing activity", async () => {
   const config = await loadConfig(name=>testConfiguration[name]);
-  const {seal} = await import("./google.ts");
+  const {seal} = await import("../../supabase/functions/google-health/google.ts");
   const credential = await seal(config,"google-health-refresh:"+first,"refresh-fixture");
   for (const scenario of ["reconnect","unlinked","rate_limited","error"]) {
     const calls: string[] = [];
@@ -188,4 +189,59 @@ Deno.test("refresh errors give reconnect, unlinked account and API throttling wi
     assert.deepEqual(await result.json(),{status:scenario});
     assert.deepEqual(calls,["begin","complete"]);
   }
+});
+
+Deno.test("account deletion and maintenance require recent authenticated owner and independent cron secret", async () => {
+  const cronKey="a".repeat(64);
+  const config=await loadConfig(name=>name==="DAWNSTRIDE_PRIVACY_CRON_KEY"?cronKey:testConfiguration[name]);
+  let fresh=false, deleted=false, began=false;
+  const transport:typeof fetch = async (url, init)=>{
+    const target=String(url);
+    if(target.endsWith("/auth/v1/user"))return Response.json({
+      id:first,last_sign_in_at:new Date(Date.now()-(fresh?2000:660000)).toISOString()
+    });
+    if(target.endsWith("/rpc/dawnstride_reserve_deletion")){
+      const {p_member,p_session}=JSON.parse(String(init?.body));
+      assert.equal(p_member,first);
+      assert.equal(p_session,second);
+      began=true;
+      return Response.json({status:"reserved",member:first});
+    }
+    if(target.endsWith("/rpc/dawnstride_privacy_job")){
+      const {p_action,p_member}=JSON.parse(String(init?.body));
+      if(p_action==="objects"){assert.equal(p_member,first);return Response.json([]);}
+      if(p_action==="jobs"||p_action==="retention"){assert.equal(p_member,null);return Response.json([]);}
+    }
+    if(target.endsWith("/rpc/dawnstride_google_sync")){
+      const {p_action,p_member}=JSON.parse(String(init?.body));
+      assert.equal(p_action,"disconnect");assert.equal(p_member,first);
+      return Response.json({status:"disconnected"});
+    }
+    if(target.endsWith("/auth/v1/admin/users/"+first)){
+      deleted=true;assert.equal(init?.method,"DELETE");return Response.json({});
+    }
+    assert.fail("Unexpected privacy test request "+target);
+  };
+  const app=handler(config,transport);
+  const endpoint=config.supabaseUrl+"/functions/v1/google-health";
+  const fixtureToken=(recent:boolean)=>"fixture."+btoa(JSON.stringify({sub:first,session_id:second,amr:[{method:"otp",timestamp:Math.floor(Date.now()/1000)-(recent?2:660)}]})).replace(/=+$/,"")+".fixture";
+  const request=(body:unknown,src=origin,token=fixtureToken(fresh))=>app(new Request(endpoint,{
+    method:"POST",headers:{Origin:src,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify(body)
+  }));
+  assert.equal((await request({action:"delete_account",confirmation:"DELETE"},"https://evil.invalid")).status,403);
+  assert.equal((await request({action:"delete_account",confirmation:"no"})).status,400);
+  assert.equal((await (await request({action:"delete_account",confirmation:"DELETE"})).json()).status,"reauth_required");
+  assert.equal(began,false);
+  const maintenance=(key:string,mode:string)=>app(new Request(endpoint+"/maintenance",{
+    method:"POST",headers:{"x-privacy-key":key,"Content-Type":"application/json"},body:JSON.stringify({mode})
+  }));
+  assert.equal((await maintenance("wrong","run")).status,403);
+  assert.equal((await maintenance(cronKey,"bad")).status,400);
+  const result=await (await maintenance(cronKey,"dry-run")).json();
+  assert.equal(result.eligibleCandidates,0);assert.equal(deleted,false);
+  fresh=true;
+  assert.equal((await (await request({action:"delete_account",confirmation:"DELETE"},origin,fixtureToken(false))).json()).status,"reauth_required");
+  const finished=await (await request({action:"delete_account",confirmation:"DELETE",member:second})).json();
+  assert.equal(finished.status,"deleted");assert.equal(deleted,true);assert.equal(began,true);
 });

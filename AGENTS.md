@@ -23,7 +23,10 @@ Read CONTEXT.md and the current files for the requested change. Check the branch
 - Keep display names rendered as text and avatars in owner-only storage. Strip image metadata by re-encoding and clean up replaced objects after a successful profile update.
 - Keep production and preview data separate. Exercise automated tests with mocked network responses. A successful build alone does not verify live sign-in, private data or photo uploads.
 - The owner prefers a downloadable ZIP for manual GitHub upload. Keep patch files at the archive root and list exactly what changes. Do not push or deploy unless requested. Keep unrelated repository files intact.
-- The current Cloudflare build copies an explicit list of files. If a new browser asset is needed, account for that list. Never publish the full repository directory.
+- Put authored pages, scripts, styles and assets under `src/`. Keep all existing public URL basenames in the `build.sh` allowlist. Commit the root Wrangler configuration and keep generated `public/` out of Git.
+- Keep SQL versions and contents intact under `supabase/migrations/`. Add a new migration for corrections. Use `tests/database/`, `tests/browser/` and `tests/backend/` for verification.
+- Keep private photo removal on the Storage API. Preserve the latest ten available approved photos, apply the 72-hour cutoff to other photos, and retain history and XP. Permanent self-service deletion requires a fresh active OTP session, typed confirmation and safe retry before hard Auth deletion.
+- Keep the privacy maintenance secret separate from Google and Supabase credentials. Treat the legal pages and retention schedule as a coordinated release. Validate the staging runbook before enabling automatic deletion.
 
 ## Before handoff
 

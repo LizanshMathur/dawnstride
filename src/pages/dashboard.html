@@ -9,7 +9,7 @@
 <link rel="icon" href="dawnstride-mark.png">
 <link rel="apple-touch-icon" href="dawnstride-mark.png">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="dashboard.css?v=3">
+<link rel="stylesheet" href="dashboard.css?v=4">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script defer src="check-in.js?v=4"></script>
 <script defer src="app.js?v=2"></script>
@@ -17,14 +17,15 @@
 <script defer src="state.js?v=2"></script>
 <script defer src="challenge.js?v=2"></script>
 <script defer src="profile.js"></script>
-<script defer src="google-health.js"></script>
-<script defer src="member.js?v=3"></script>
+<script defer src="google-health.js?v=2"></script>
+<script defer src="privacy.js"></script>
+<script defer src="member.js?v=4"></script>
 </head>
 <body class="waiting">
 <section id="boot" class="panel">
  <img src="dawnstride-mark.png" alt="" width="60" height="60">
  <h2>DawnStride</h2><p id="loadingMessage" role="status">Loading your mornings…</p>
- <div class="actions" id="retryActions" hidden><button id="retry" class="primary">Try again</button><button class="secondary" id="exit">Sign out</button></div>
+ <div class="actions" id="retryActions" hidden><button id="retry" class="primary">Try again</button><button class="secondary" id="exit">Sign out</button><button class="secondary" id="bootPrivacy">Privacy &amp; account</button></div>
  <noscript>Enable JavaScript to sign in.</noscript>
 </section>
 <header>
@@ -42,6 +43,7 @@
      <button id="editProfile"><i data-icon="settings"></i>Edit profile</button>
      <button id="settings"><i data-icon="settings"></i>Settings</button>
      <button id="myCards"><i data-icon="gift"></i>My rewards</button>
+     <button id="privacySettings"><i data-icon="settings"></i>Privacy &amp; account</button>
      <button id="signOut"><i data-icon="next"></i>Sign out</button>
    </aside></div>
  </div>
@@ -145,7 +147,7 @@
   <p class="note" id="empty" hidden>No matching rewards. Try “30” or “final”.</p>
   <p class="note" id="rewardAvailability"></p>
  </section>
- <footer><span>Private beta · India (IST)</span><button id="refresh"><i data-icon="replay"></i> Refresh</button></footer>
+ <footer class="legalFooter"><span>Private beta · India (IST)</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><button id="refresh"><i data-icon="replay"></i> Refresh</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle"><button id="close" class="round" aria-label="Close"><i data-icon="close"></i></button><div id="contents"></div>
 <section id="photoPanel" hidden>
@@ -181,16 +183,35 @@
  <button type="button" id="closeGoogleHealth" class="round" aria-label="Close Google Health"><i data-icon="close"></i></button>
  <h2 id="googleHealthTitle">Google Health</h2>
  <p>DawnStride requests read-only access to Google Health activity and fitness data. It reads step totals from supported Google and Fitbit wearables to show your activity and IST window progress.</p>
- <p>Imports are provisional and cannot unlock rewards. Disconnecting removes your imported step totals and stored access from DawnStride.</p>
- <p class="googlePolicy">DawnStride handles Google Health data under the Google Health API Developer and User Data Policy, including its Limited Use requirements.</p>
+ <p>Imports are provisional and cannot unlock rewards. Disconnecting removes imported step totals and stored credentials from DawnStride and requests revocation at Google.</p>
+ <p class="googlePolicy">We do not use Google Health data for advertising, sale, financial rewards, or payments. <a href="/privacy#google-health" target="_blank" rel="noopener">Google Health privacy details</a>.</p>
  <p id="googleHealthStatus" role="status"></p>
  <p id="googleHealthLastSync" hidden></p>
+ <div id="googleConsent" class="consentBox" hidden>
+  <p>With your permission, DawnStride reads your Google Health account identifier and wearable step totals, including daily and eligible time-window totals. Encrypted access credentials and imported totals are stored on our backend so you can refresh your personal activity. You can disconnect and delete imports at any time.</p>
+  <label><input type="checkbox" id="approveGoogleHealth"> I agree to connect Google Health for this purpose.</label>
+ </div>
  <div class="actions">
   <button type="button" id="connectGoogleHealth" class="primary" hidden>Connect Google Health</button>
   <button type="button" id="refreshGoogleHealth" class="primary" hidden>Refresh steps</button>
   <button type="button" id="disconnectGoogleHealth" class="secondary" hidden>Disconnect and delete imports</button>
  </div>
  <p id="googleHealthFeedback" role="status"></p>
+</dialog>
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+ <button type="button" id="closePrivacy" class="round" aria-label="Close privacy settings"><i data-icon="close"></i></button>
+ <h2 id="privacyTitle">Privacy &amp; account</h2>
+ <p><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms" target="_blank" rel="noopener">Terms of service</a></p>
+ <p>To remove Google Health imports only, disconnect Google Health in its settings.</p>
+ <h3>Delete account permanently</h3>
+ <p>Your account, photos, profile, check-in history, XP, challenge progress, Google Health connections and imported steps will be removed. This cannot be undone. Google access is revoked where possible; you can also revoke it in your Google Account.</p>
+ <p>For security, sign in using a new email code within the last 10 minutes.</p>
+ <label for="deleteConfirmation">Type DELETE to confirm</label>
+ <input id="deleteConfirmation" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+ <div class="actions"><button type="button" class="danger" id="deleteAccount" disabled>Delete account permanently</button></div>
+ <p id="deleteStatus" role="status"></p>
+ <button type="button" class="secondary" id="deleteReauth" hidden>Sign out to sign in again</button>
+ <p><a href="mailto:lizanshmathur611@gmail.com?subject=DawnStride%20privacy%20request">Contact privacy support</a></p>
 </dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
 </body></html>

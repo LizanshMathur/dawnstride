@@ -1,10 +1,14 @@
+import {timingSafeEqual} from "node:crypto";
 import {
   accountKey, authorizeUrl, digest, exchange, identity, importKeys, ProviderError,
   randomSecret, revoke, rollup, seal, unseal
 } from "./google.ts";
 import type {Config} from "./google.ts";
+import {freshLogin, freshOtpSessionId, privacyOperations} from "./privacy.ts";
 
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
+const cronKeyPattern = /^[0-9a-f]{64}$/;
+const encoder = new TextEncoder();
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const noCache = {"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
 type Backend = {status?:string; [key:string]:unknown};
@@ -27,9 +31,11 @@ export async function loadConfig(env: (name:string) => string | undefined): Prom
   if (app.pathname !== "/" || !redirect.pathname.endsWith("/google-health/callback")) {
     throw new Error("Invalid OAuth URLs");
   }
+  const privacyCronKey = env("DAWNSTRIDE_PRIVACY_CRON_KEY");
   return {
     origin:app.origin,redirectUri:redirect.href,supabaseUrl:url("SUPABASE_URL").origin,
     serviceKey:required("SUPABASE_SERVICE_ROLE_KEY"),clientId:required("GOOGLE_HEALTH_CLIENT_ID"),
+    privacyCronKey:privacyCronKey && cronKeyPattern.test(privacyCronKey) ? privacyCronKey : undefined,
     clientSecret:required("GOOGLE_HEALTH_CLIENT_SECRET"),
     ...await importKeys(required("GOOGLE_HEALTH_ENCRYPTION_KEY"),required("GOOGLE_HEALTH_IDENTITY_KEY"))
   };
@@ -57,7 +63,7 @@ export function handler(config: Config, serverFetch = fetch) {
     if (!res.ok) throw new Error("Backend unavailable");
     return await res.json();
   }
-  async function authenticated(req: Request): Promise<string | null> {
+  async function authenticated(req: Request): Promise<{id:string;lastSignIn:unknown} | null> {
     const authorization = req.headers.get("authorization");
     if (!authorization || !/^Bearer [A-Za-z0-9_.-]{20,4096}$/i.test(authorization)) return null;
     const session = await serverFetch(config.supabaseUrl+"/auth/v1/user",{
@@ -66,7 +72,7 @@ export function handler(config: Config, serverFetch = fetch) {
     if (session.status === 401 || session.status === 403) return null;
     if (!session.ok) throw new Error("Auth unavailable");
     const user = await session.json();
-    return typeof user?.id === "string" && uuidPattern.test(user.id) && !user.is_anonymous ? user.id : null;
+    return typeof user?.id === "string" && uuidPattern.test(user.id) && !user.is_anonymous ? {id:user.id,lastSignIn:user.last_sign_in_at} : null;
   }
 
   async function capture(url: URL): Promise<Response> {
@@ -118,6 +124,12 @@ export function handler(config: Config, serverFetch = fetch) {
     }
   }
 
+  const privacy = privacyOperations(config,serverFetch,async member => {
+    const removed=await db("sync","disconnect",member);
+    if (removed.status!=="disconnected") throw new Error("Disconnect failed");
+    return discard(member,removed.credential);
+  });
+
   async function sync(member: string): Promise<Response> {
     const job = await db("sync","begin",member);
     if (job.status !== "ready") return reply(job.status === "forbidden" ? 403 : 200,{
@@ -149,6 +161,17 @@ export function handler(config: Config, serverFetch = fetch) {
     const url = new URL(req.url);
     const callback = url.pathname.endsWith("/google-health/callback");
     try {
+      if (url.pathname.endsWith("/google-health/maintenance")) {
+        const supplied = req.headers.get("x-privacy-key");
+        if (req.method !== "POST" || !config.privacyCronKey || !supplied ||
+            !cronKeyPattern.test(supplied) ||
+            !timingSafeEqual(encoder.encode(supplied),encoder.encode(config.privacyCronKey))) {
+          return reply(403,{status:"forbidden"});
+        }
+        const mode=await req.json().catch(()=>null);
+        if(mode?.mode!=="run" && mode?.mode!=="dry-run")return reply(400,{status:"error"});
+        return reply(200,await privacy.maintain(mode.mode==="dry-run"));
+      }
       if (callback) return req.method === "GET" ? await capture(url) : reply(405,{status:"error"});
       if (req.headers.get("origin") !== config.origin) return new Response(null,{status:403,headers:noCache});
       if (req.method === "OPTIONS") return new Response(null,{status:204,headers:{
@@ -156,11 +179,21 @@ export function handler(config: Config, serverFetch = fetch) {
         "Access-Control-Allow-Headers":"authorization, content-type"
       }});
       if (req.method !== "POST") return reply(405,{status:"error"});
-      const member = await authenticated(req);
-      if (!member) return reply(401,{status:"signed_out"});
+      const user = await authenticated(req);
+      if (!user) return reply(401,{status:"signed_out"});
+      const member=user.id;
       const body = await req.json().catch(() => null);
       switch (body?.action) {
+        case "delete_account": {
+          if (!config.privacyCronKey) return reply(503,{status:"error"});
+          if (body.confirmation !== "DELETE") return reply(400,{status:"confirmation_required"});
+          const sessionId = freshOtpSessionId(req.headers.get("authorization"),member);
+          if (!sessionId || !freshLogin(user.lastSignIn)) return reply(403,{status:"reauth_required"});
+          const result = await privacy.start(member,sessionId);
+          return reply(result.status === "reauth_required" ? 403 : 200,result);
+        }
         case "start": {
+          if (body.consent !== true) return reply(400,{status:"consent_required"});
           const state = randomSecret();
           const proof = randomSecret();
           const verifier = randomSecret();

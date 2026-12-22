@@ -1,28 +1,31 @@
 #!/usr/bin/env bash
-# DawnStride static build. Run with bash build.sh from a clean checkout.
 # Cloudflare runs npx wrangler deploy separately after this succeeds.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Only list files intended for public download. Add new root-level assets here.
-files=(
-  index.html
-  dashboard.html
-  app.js
-  check-in.js
-  challenge.js
-  google-health.js
-  profile.js
-  member.js
-  motion.js
-  site.js
-  state.js
-  dashboard.css
-  styles.css
-  manifest.webmanifest
-  dawnstride-app-512.png
-  dawnstride-mark.png
-  valley.png
+# Source paths are grouped by responsibility. Public URLs use their basenames.
+sources=(
+  src/pages/index.html
+  src/pages/dashboard.html
+  src/pages/privacy.html
+  src/pages/terms.html
+  src/js/core/app.js
+  src/js/core/state.js
+  src/js/features/check-in.js
+  src/js/features/challenge.js
+  src/js/features/google-health.js
+  src/js/features/member.js
+  src/js/features/profile.js
+  src/js/features/privacy.js
+  src/js/ui/motion.js
+  src/js/ui/site.js
+  src/css/dashboard.css
+  src/css/styles.css
+  src/css/legal.css
+  src/manifest.webmanifest
+  src/assets/icons/dawnstride-app-512.png
+  src/assets/icons/dawnstride-mark.png
+  src/assets/images/valley.png
 )
 
 fail() {
@@ -30,29 +33,32 @@ fail() {
   exit 1
 }
 
-for file in "${files[@]}"; do
-  [[ "$file" != */* && -f "$file" && -s "$file" && ! -L "$file" ]] ||
-    fail "Missing, empty, linked or invalid website file: $file"
+[[ -f wrangler.jsonc && ! -L wrangler.jsonc ]] || fail "Missing or invalid Wrangler configuration."
+names=()
+for source in "${sources[@]}"; do
+  [[ -f "$source" && -s "$source" && ! -L "$source" ]] ||
+    fail "Missing, empty or invalid website file: $source"
+  parent="${source%/*}"
+  while [[ "$parent" != "." ]]; do
+    [[ ! -L "$parent" ]] || fail "Linked asset directory: $parent"
+    if [[ "$parent" != */* ]]; then break; fi
+    parent="${parent%/*}"
+  done
+  name="${source##*/}"
+  for existing in "${names[@]-}"; do
+    [[ "$name" != "$existing" ]] || fail "Duplicate public filename: $name"
+  done
+  names+=("$name")
 done
 
-# Keep the same Worker, asset directory and compatibility date as before.
-config='{"name":"dawnstride","compatibility_date":"2026-12-01","assets":{"directory":"./public"}}'
-[[ ! -L wrangler.jsonc ]] || fail "wrangler.jsonc is a symbolic link."
-if [[ -e wrangler.jsonc ]]; then
-  [[ -f wrangler.jsonc && "$(cat wrangler.jsonc)" == "$config" ]] ||
-    fail "A different wrangler.jsonc exists. Review it before deploying."
-else
-  printf '%s\n' "$config" > wrangler.jsonc
-fi
-
-# Never publish stale files or follow links from a previous local build.
+# Fail closed for unexpected outputs and preserve local files for review.
 [[ ! -L public ]] || fail "public is a symbolic link."
 mkdir -p public
 shopt -s nullglob dotglob
 for path in public/*; do
   allowed=false
-  for file in "${files[@]}"; do
-    if [[ "$path" == "public/$file" && -f "$path" && ! -L "$path" ]]; then
+  for name in "${names[@]}"; do
+    if [[ "$path" == "public/$name" && -f "$path" && ! -L "$path" ]]; then
       allowed=true
       break
     fi
@@ -60,5 +66,5 @@ for path in public/*; do
   [[ "$allowed" == true ]] || fail "Unexpected output: $path. Use a clean checkout."
 done
 
-cp "${files[@]}" public/
-printf 'DawnStride build complete: %d files in public/\n' "${#files[@]}"
+cp "${sources[@]}" public/
+printf 'DawnStride build complete: %d files in public/\n' "${#sources[@]}"

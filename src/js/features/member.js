@@ -232,6 +232,7 @@ function leave(){
   if(dialog.open)dialog.close();
   if(profileDialog.open)profileDialog.close();
   if(googleHealthDialog.open)googleHealthDialog.close();
+  if(privacyDialog.open)privacyDialog.close();
   replaceAvatarUrl('');
   clearFile();
   document.body.classList.add('waiting');

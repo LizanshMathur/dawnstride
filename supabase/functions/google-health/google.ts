@@ -11,6 +11,7 @@ export type Config = {
   clientSecret: string;
   supabaseUrl: string;
   serviceKey: string;
+  privacyCronKey?: string;
   encryptionKey: CryptoKey;
   identityKey: CryptoKey;
 };

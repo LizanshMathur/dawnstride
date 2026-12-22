@@ -9,7 +9,7 @@
 <link rel="icon" href="dawnstride-mark.png">
 <link rel="apple-touch-icon" href="dawnstride-mark.png">
 <meta name="description" content="Build a 120-day outdoor streak with morning photo check-ins. Explore the running track, milestones and daily XP.">
-<link rel="stylesheet" href="dashboard.css?v=2">
+<link rel="stylesheet" href="dashboard.css?v=4">
 <link rel="stylesheet" href="styles.css?v=4">
 <link rel="preload" href="valley.png" as="image">
 <script defer src="app.js?v=2"></script>
@@ -45,7 +45,7 @@
  <section id="dashboard">
   <div class="welcome">
    <div><h1><span id="hello">Good morning!</span> <i class="sun" data-icon="sun"></i></h1>
-   <p class="subline"><span class="sample">Preview</span><span class="date"></span></p></div>
+   <p class="subline"><span class="sample">Preview</span><span class="date"></span></p><p>A 120-day walking and morning photo challenge. Track your personal steps, check-ins and XP.</p></div>
    <button class="primary" id="checkin"><i data-icon="camera"></i> Sign in to check in</button>
   </div>
   <section class="scene loading" aria-busy="true" aria-label="Animated challenge track">
@@ -103,9 +103,10 @@
   <p class="note" id="empty" hidden>No matching rewards. Try “30” or “final”.</p>
   <p class="note">Illustrative rewards. Your own milestones depend on your start date, qualifying steps and approved photo days.</p>
  </section>
- <footer>
+ <footer class="legalFooter">
   <button id="guideLink"><i data-icon="camera"></i> How to check in</button>
   <button id="downloadLink"><i data-icon="home"></i> Install app</button>
+  <a href="/privacy">Privacy policy</a><a href="/terms">Terms</a>
  </footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
@@ -119,6 +120,7 @@
  <div class="sheetBody">
   <h2 id="loginTitle">Sign in to DawnStride</h2>
   <p id="loginIntro">See your own streak, XP and milestones.</p>
+  <p>By signing in, you agree to the <a href="/terms">Terms</a> and can review our <a href="/privacy">Privacy policy</a>.</p>
   <form id="request-code" hidden>
    <label for="member-email">Email address</label>
    <input id="member-email" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
@@ -166,7 +168,7 @@
       </div>
 
   <details><summary>What if I miss a day?</summary><p>Your streak restarts. Your XP and earned milestones stay with you.</p></details>
-  <details><summary>What will membership cost?</summary><p>The planned price is ₹99 per month. Annual pricing is still to be announced.</p></details>
+  <details><summary>What will membership cost?</summary><p>The beta is free. Paid plans and gift-card values have not been decided.</p></details>
   <button class="primary" id="guideSignIn">Sign in to check in</button>
  </div>
 </dialog>
