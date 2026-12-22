@@ -4,7 +4,9 @@ const {join} = require('node:path');
 const {createRequire} = require('node:module');
 const {test} = require('node:test');
 
-const fromDeps = createRequire(join(process.env.DAWNSTRIDE_TEST_DEPS || process.cwd(), 'package.json'));
+const root = join(__dirname,'..','..');
+const migrations = join(root,'supabase','migrations');
+const fromDeps = createRequire(join(process.env.DAWNSTRIDE_TEST_DEPS || root, 'package.json'));
 const {PGlite} = fromDeps('@electric-sql/pglite');
 const first = '00000000-0000-4000-8000-000000000001';
 const second = '00000000-0000-4000-8000-000000000002';
@@ -39,8 +41,8 @@ test('personal calendars, steps, reconciliation, profiles and claim authorizatio
         'select current_setting(''fixture.ist_time'')::timestamp at time zone ''Asia/Kolkata''';
       insert into auth.users (id) values ('${first}'), ('${second}');
     `);
-    const migration = readFileSync('20261221135705_personal_challenges.sql', 'utf8');
-    const photosMigration = readFileSync('202612200001_check_ins.sql', 'utf8');
+    const migration = readFileSync(join(migrations,'20261221135705_personal_challenges.sql'), 'utf8');
+    const photosMigration = readFileSync(join(migrations,'202612200001_check_ins.sql'), 'utf8');
     await db.exec(photosMigration.replace(/pg_catalog\.(?:transaction|statement)_timestamp\(\)/g, 'fixture.clock()'));
     // Run the shipped SQL verbatim once, then replace only its clock for dated fixtures.
     await db.exec('begin;');
@@ -258,7 +260,7 @@ test('personal calendars, steps, reconciliation, profiles and claim authorizatio
     assert.equal(reward(await dashboard(cycle)).state, 'issued');
 
     await db.exec('reset role');
-    const googleMigration = readFileSync('20261222080857_google_health.sql','utf8');
+    const googleMigration = readFileSync(join(migrations,'20261222080857_google_health.sql'),'utf8');
     await db.exec(googleMigration.replaceAll('clock_timestamp()', 'fixture.clock()'));
     await assert.rejects(db.exec('update dawnstride_private.reward_versions set claims_enabled = true'),
       /dawnstride_claims_paused/);

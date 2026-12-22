@@ -5,10 +5,18 @@ const googleHealthProof = 'dawnstride-google-health-proof';
 const googleControls = ['#connectGoogleHealth','#refreshGoogleHealth','#disconnectGoogleHealth'];
 let googleHealthSnapshot;
 let googleHealthBusy = false;
+const googleConsent = $('#approveGoogleHealth');
+function resetGoogleConsent(){
+  googleConsent.checked=false;
+  if(googleHealthSnapshot)paintGoogleHealth(googleHealthSnapshot);
+}
+googleConsent.onchange=()=>paintGoogleHealth(googleHealthSnapshot);
+googleHealthDialog.addEventListener('close',resetGoogleConsent);
 
 const googleFeedback = {
   connected:'Google Health connected. Refresh steps to import available activity.',
   denied:'Google Health access was not granted.',
+  consent_required:'Confirm that you agree to connect Google Health.',
   expired:'The connection request expired. Start again from this tab.',
   unlinked:'Set up a Google Health profile in Google Health, then reconnect here.',
   already_linked:'This Google Health account is already linked to a DawnStride account.',
@@ -53,7 +61,9 @@ function paintGoogleHealth(snapshot) {
   connect.textContent = snapshot?.hasConnection ? 'Reconnect Google Health' : 'Connect Google Health';
   $('#refreshGoogleHealth').hidden = !allowed || !linked;
   $('#disconnectGoogleHealth').hidden = !snapshot?.hasConnection;
+  $('#googleConsent').hidden=!allowed;
   googleControls.forEach(id => {$(id).disabled = googleHealthBusy});
+  connect.disabled = googleHealthBusy || !googleConsent.checked;
 }
 
 function openGoogleHealth() {
@@ -81,7 +91,7 @@ async function googleHealthRequest(action, extra = {}) {
 }
 
 async function runGoogleHealth(action, extra) {
-  if (googleHealthBusy || leaving) return;
+  if (googleHealthBusy || leaving || (action === 'start' && !googleConsent.checked)) return;
   googleHealthBusy = true;
   const feedback = $('#googleHealthFeedback');
   feedback.textContent = action === 'sync' ? 'Refreshing Google Health steps…'
@@ -112,7 +122,7 @@ async function runGoogleHealth(action, extra) {
     if (!leaving) paintGoogleHealth(googleHealthSnapshot);
   }
 }
-$('#connectGoogleHealth').onclick = () => runGoogleHealth('start');
+$('#connectGoogleHealth').onclick = () => runGoogleHealth('start',{consent:googleConsent.checked});
 $('#refreshGoogleHealth').onclick = () => runGoogleHealth('sync');
 $('#disconnectGoogleHealth').onclick = () => runGoogleHealth('disconnect');
 

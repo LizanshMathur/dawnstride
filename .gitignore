@@ -1,0 +1,11 @@
+/public/
+/node_modules/
+/.wrangler/
+/supabase/.temp/
+/supabase/.branches/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.DS_Store

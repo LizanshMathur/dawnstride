@@ -1,6 +1,6 @@
 # DawnStride project context
 
-Last updated 22 December 2026. The personal challenge and profile files are on GitHub main at `cadfead`. Production migrations and deployment are unconfirmed. The Google Health work is local on `feature/google-health`.
+The privacy update is prepared on `feature/privacy-controls`, based on GitHub main at `6aa57f1` with Google Health already integrated. The privacy controls, production migrations and scheduled maintenance have not been deployed.
 
 ## Approved experience
 
@@ -8,21 +8,16 @@ The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) 
 
 ## Current rules
 
-- Members start an individual 120-day cycle in IST. Supabase proposes today until 6:35 AM and the following day from 6:35 AM onward. The cycle dates and reward configuration version are persisted. The runner reflects the cycle day. A new cycle resets the runner, streak and cycle totals, with lifetime XP and historical calendars still available.
-- Photo check-ins retain the 6:30–6:35 AM IST window, private uploads and manual review. Each distinct accepted day earns 50 lifetime XP. A missed or rejected day breaks the cycle streak. Pending and rejected photos contribute zero approved days.
-- Rewards use cumulative verified steps from 6:30–8:00 AM and 11:00 PM–midnight IST, cumulative approved photo days and fixed milestone dates. The old longest-streak eligibility rule is retired. Real claims ship disabled. After Day 120 closes, seven full IST dates allow reconciliation before cycle totals freeze and any unmet rewards expire.
-- The PWA imports Google Health v4 wearable rollups for authorized beta testers. User-triggered refresh rechecks up to 30 IST dates across active and reconciling cycles. Source-filtered imports stay provisional in a private ledger. The existing verified ledger takes precedence per date and alone feeds reward steps.
-- Google OAuth uses authorization code with PKCE, a ten-minute one-time state, tab proof and encrypted server-side credentials. The Google identity endpoint checks that the account has a Health profile and prevents the same Health account from linking to multiple DawnStride accounts.
-- Members can edit their display name and a private compressed JPEG avatar without changing their email or recreating their account.
+- Members start individual 120-day cycles on the server's IST date. The daily check-in window is 6:30–6:35 AM IST. Each distinct accepted photo day earns 50 lifetime XP. Personal cycles reconcile for seven full dates after Day 120.
+- A scheduled maintenance worker targets check-in photos aged at least 72 hours and exempts each member's ten latest available approved photos. Photo deletion preserves the review and XP history. The actual schedule requires operator setup after staging.
+- Permanent self-service deletion requires a fresh email OTP in the active session, an exact typed confirmation and a server-side job. The job blocks new writes, disconnects Google Health, removes files from both private buckets, then hard-deletes Auth and cascades the corresponding member records.
+- Google Health v4 imports steps for allowlisted testers after explicit consent and OAuth with PKCE. Activity is provisional and stored separately from the verified ledger. Claims, payments and advertising use stay disabled.
+- Privacy and terms set no DawnStride-specific minimum age. Child-privacy safeguards and any required guardian consent remain prerequisites where applicable.
 
-## Code and hosting
+## Repository and hosting
 
-- Local branch at start was clean `main` at `21a23c5`. The private repository is [LizanshMathur/dawnstride](https://github.com/LizanshMathur/dawnstride). Cloudflare serves [dawnstride.in](https://dawnstride.in) and the Workers URL. GitHub Pages is unused.
-- `index.html` and `site.js` own the preview and sign-in presentation. `dashboard.html`, `member.js`, `challenge.js` and `profile.js` own member sessions, server progress and editors. `check-in.js` shares OTP and JPEG preparation. `app.js`, `motion.js`, `state.js` and `dashboard.css` are shared render and interaction code.
-- Apply `20261221135705_personal_challenges.sql` after the existing photo migration. Keep the original Supabase project, private photo bucket and RPC. The new progress tables and privileged implementations live in the unexposed `dawnstride_private` schema.
-- `20261222080857_google_health.sql` adds the beta allowlist, OAuth and import records and enforces the claims pause. `supabase/functions/google-health` contains the server integration. `google-health.js` contains the PWA controls.
-- `build.sh` copies the explicitly listed browser assets into `public/` and generates the Wrangler config. Cloudflare deploys from that directory. SQL, docs and automated tests stay in GitHub.
+[Architecture](docs/architecture.md) documents the new source locations. Build with `bash build.sh` and serve the flat `public/` output with Cloudflare Workers. Browser paths, PWA scope, Google callback and Storage buckets are preserved. Original SQL migrations and the archive migration were moved unchanged. The deletion safety migration is additive. The [deployment guide](docs/deployment.md) lists the order and avoids modifying remote migration history.
 
-## Verification and handoff
+## Verification
 
-The build, PGlite, mocked Chromium and Deno Edge Function tests passed locally. Tests exercised the two ledgers, IST boundaries, account isolation, duplicate sync, OAuth binding and replay, and connection UI. Real Google consent through DawnStride, Supabase gateway and Storage behavior, deployment, managed log handling and app verification require staging. The owner previously verified Google API access independently. See [README.md](README.md) for configuration and rollout.
+The 21-asset build, four Node tests and eight Deno tests passed locally. PostgreSQL and Chromium covered challenge behavior, Google Health, retention, ownership, OTP, retry and deletion. Local Wrangler served the legal routes and legacy dashboard URLs, preserved OAuth return parameters, and rejected private source and configuration paths. Live Supabase, scheduled Cron execution, installed-PWA OAuth and actual provider deletion remain staging checks. See the [privacy release notes](docs/privacy-release.md) for remaining risks.

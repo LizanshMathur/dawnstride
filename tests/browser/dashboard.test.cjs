@@ -5,7 +5,8 @@ const {join} = require('node:path');
 const {createRequire} = require('node:module');
 const {test} = require('node:test');
 
-const fromDeps = createRequire(join(process.env.DAWNSTRIDE_TEST_DEPS || process.cwd(), 'package.json'));
+const root = join(__dirname,'..','..');
+const fromDeps = createRequire(join(process.env.DAWNSTRIDE_TEST_DEPS || root, 'package.json'));
 const {chromium} = fromDeps('playwright-core');
 const types = {html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',webmanifest:'application/manifest+json'};
 const fixture = {
@@ -19,6 +20,7 @@ const major = [10,30,60,90];
 const account = {id:'00000000-0000-4000-8000-000000000001',email:'runner@example.invalid'};
 const addDays = (iso, number) => new Date(Date.parse(iso + 'T00:00:00Z') + number * 86400000).toISOString().slice(0,10);
 let verified = 0;
+let deletionStatus = 'reauth_required';
 let health = {allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null};
 
 function snapshot(picked) {
@@ -162,9 +164,9 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
   const server = createServer(async (request,response) => {
     try {
       const path = new URL(request.url,'http://localhost').pathname;
-      const file = path==='/' ? 'index.html' : path.slice(1);
+      const file = path==='/' ? 'index.html' : ['/privacy','/terms'].includes(path)?path.slice(1)+'.html':path.slice(1);
       if(!/^[a-z0-9.-]+$/i.test(file)) throw new Error('Invalid asset path');
-      const data = await readFile(join('public',file));
+      const data = await readFile(join(root,'public',file));
       response.writeHead(200,{'Content-Type':types[file.split('.').at(-1)]});
       response.end(data);
     } catch {
@@ -190,7 +192,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
           'Access-Control-Allow-Headers':'authorization, content-type'
         };
         if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers});
-        const {action,proof}=route.request().postDataJSON();
+        const {action,proof,confirmation,consent}=route.request().postDataJSON();
         let state;
         if (action==='finish') {
           assert.equal(proof,'mock-tab-proof');
@@ -200,6 +202,11 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
           health={...health,lastSync:fixture.time,result:'synced',cycleWindowSteps:5500,
             daily:{total:15000,qualifying:5500,morning:4200,night:1300}};
           state='synced';
+        } else if (action==='start') {
+          assert.equal(consent,true);
+          state='error';
+        } else if(action==='delete_account'){
+          assert.equal(confirmation,'DELETE');state=deletionStatus;
         } else if (action==='disconnect') {
           health={allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null};
           state='disconnected';
@@ -226,6 +233,13 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
     ));
     await page.goto(origin);
+    for(const path of ['/privacy','/terms']){
+      const legal = await page.request.get(origin+path);
+      assert.equal(legal.status(),200);
+      const copy = await legal.text();
+      assert.match(copy,/does not set its own minimum age/i);
+      assert.doesNotMatch(copy,/at least 18|adults only|over 18/i);
+    }
     await text('#day',/Day 24/);
     await text('#trackXP',/1,200 XP/);
     assert.equal(await page.locator('.pin').count(),11);
@@ -427,10 +441,35 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await text('#cycleSteps',/^0$/);
     await button('#profile');
     await button('#googleHealthMenu');
+    assert.ok(await page.locator('#connectGoogleHealth').isDisabled());
+    await page.locator('#approveGoogleHealth').check();
+    assert.ok(await page.locator('#connectGoogleHealth').isEnabled());
+    await button('#connectGoogleHealth');
+    await text('#googleHealthFeedback',/Couldn’t reach Google Health/);
+    await button('#closeGoogleHealth');
+    await button('#profile');await button('#googleHealthMenu');
+    assert.ok(await page.locator('#connectGoogleHealth').isDisabled());
     await button('#disconnectGoogleHealth');
     await text('#googleHealthFeedback',/imports|imported steps/);
     await button('#closeGoogleHealth');
     await text('#dailyQualifying',/No step data/);
+    await button('#profile');
+    await button('#privacySettings');
+    await view('#privacyDialog[open]');
+    assert.ok(await page.locator('#deleteAccount').isDisabled());
+    await page.locator('#deleteConfirmation').fill('delete');
+    assert.ok(await page.locator('#deleteAccount').isDisabled());
+    await page.locator('#deleteConfirmation').fill('DELETE');
+    await button('#deleteAccount');
+    await text('#deleteStatus',/new email code/);
+    await button('#closePrivacy');
+    await button('#profile');
+    await button('#privacySettings');
+    deletionStatus='deleted';
+    await page.locator('#deleteConfirmation').fill('DELETE');
+    await button('#deleteAccount');
+    await page.waitForURL('**/index.html#daily');
+    await view('#login[open]');
     assert.deepEqual(errors,[]);
   } finally {
     if(browser) await browser.close();

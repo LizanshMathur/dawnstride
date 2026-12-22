@@ -355,3 +355,16 @@ nav a{z-index:1}
 #closeGoogleHealth{margin-left:auto}
 #googleHealthSteps{margin-top:10px}
 .googlePolicy,#googleHealthLastSync{font-size:.88rem;color:var(--muted)}
+
+/* Privacy controls stay within the approved light/dark dashboard system. */
+.legalFooter{flex-wrap:wrap;justify-content:center}
+.legalFooter a,#privacyDialog a,#googleHealthDialog a,#login a:not(.primary){color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.consentBox{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--light);margin:14px 0}
+.consentBox label{display:flex;align-items:flex-start;gap:10px;font-weight:650;line-height:1.4}
+.consentBox input{width:20px;height:20px;flex-shrink:0;accent-color:var(--accent)}
+#privacyDialog{text-align:left;overflow:auto}
+#privacyDialog h2,#privacyDialog h3{margin:12px 0}
+#privacyDialog p{margin:10px 0}
+#privacyDialog label{display:block;margin-top:15px;font-weight:650}
+#deleteConfirmation{font:inherit;width:100%;margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.danger{background:#a42d34;color:#fff;border-radius:25px;padding:12px 18px;font-weight:720;line-height:1.4}
