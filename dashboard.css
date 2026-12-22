@@ -330,7 +330,7 @@ nav a{z-index:1}
 .stepRing>*{grid-area:1/1}
 .stepRing>svg{width:100%;fill:none;stroke:var(--line);stroke-width:7}
 #stepArc{stroke:var(--accent);stroke-dasharray:0 100;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .7s ease}
-#startCycle,#syncSteps{margin-top:12px}
+#startCycle{margin-top:12px}
 #stepSource,#stepStatus{font-size:.88rem;overflow-wrap:anywhere}
 #rewardCycleLabel{display:flex;gap:10px;align-items:center;margin:14px 0;color:var(--muted)}
 #rewardCycle,#profileForm input{background:var(--surface,var(--light));color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
@@ -347,3 +347,11 @@ nav a{z-index:1}
 #closeProfile{position:relative;z-index:1}
 @media(max-width:720px){.challengePanels{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#stepArc{transition:none}}
+
+#googleHealthDialog{overflow:auto;text-align:left}
+#googleHealthDialog h2{margin-top:6px}
+#googleHealthDialog p{margin:12px 0}
+#googleHealthDialog .actions{justify-content:flex-start}
+#closeGoogleHealth{margin-left:auto}
+#googleHealthSteps{margin-top:10px}
+.googlePolicy,#googleHealthLastSync{font-size:.88rem;color:var(--muted)}

@@ -17,7 +17,9 @@ Read CONTEXT.md and the current files for the requested change. Check the branch
 - Preserve the existing Supabase project, email OTP, persistent sessions, sign-out, private storage, row-level security, and server-controlled IST check-in window.
 - Keep privileged credentials out of client code. Only a public client key belongs there. Use the existing policy and RPC contract. Do not re-run the initial migration for a frontend change.
 - Use the server's IST dates and versioned reward definitions for personal 120-day cycles. End Day 120 at IST midnight and preserve the seven-day reconciliation period, private history and lifetime totals.
-- Keep progress tables and privileged handlers in the unexposed `dawnstride_private` schema. Accept native step aggregates only through the trusted service role path. Keep claims disabled until native integrity and authorized review are verified.
+- Keep DawnStride a PWA. Use the restricted Google Health beta integration for provisional wearable steps. The browser sends no step totals and receives no Google credentials.
+- Keep progress tables and privileged handlers in the unexposed `dawnstride_private` schema. Keep Google Health imports separate from the verified ledger. Keep gift-card claims and payments disabled.
+- Require the beta allowlist, PKCE, one-time expiring state, and the initiating session's tab proof for Google OAuth. Disconnect removes local imports and credentials. Keep health data out of advertising and financial rewards.
 - Keep display names rendered as text and avatars in owner-only storage. Strip image metadata by re-encoding and clean up replaced objects after a successful profile update.
 - Keep production and preview data separate. Exercise automated tests with mocked network responses. A successful build alone does not verify live sign-in, private data or photo uploads.
 - The owner prefers a downloadable ZIP for manual GitHub upload. Keep patch files at the archive root and list exactly what changes. Do not push or deploy unless requested. Keep unrelated repository files intact.

@@ -242,20 +242,30 @@ const sourceLabels = {
   android_health_connect: 'Health Connect', android_step_sensor: 'Android step sensor'
 };
 function renderStepSummary(calendar) {
-  const daily = calendar?.daily;
+  const google = calendar?.googleHealth;
+  const ledgerDaily = calendar?.daily;
+  const daily = ledgerDaily || google?.daily;
+  const provisional = Boolean(daily && !ledgerDaily);
+  const showSteps = value => value == null ? '—' : numberText(value) + ' steps';
   $('#dailyTotal').textContent = daily ? numberText(daily.total) : '—';
-  $('#dailyQualifying').textContent = daily
-    ? numberText(daily.qualifying) + ' ' + (daily.verification === 'verified' ? 'verified' : 'reported') + ' window steps'
-    : 'No steps synced today';
+  $('#dailyQualifying').textContent = daily?.qualifying == null
+    ? daily ? 'No step data in the qualifying windows' : 'No step data available today'
+    : numberText(daily.qualifying) + ' ' + (provisional ? 'provisional' :
+        daily.verification === 'verified' ? 'verified' : 'reported') + ' window steps';
   $('#stepArc').style.strokeDasharray = Math.min((daily?.total || 0) / 100, 100) + ' 100';
-  $('#morningSteps').textContent = daily ? numberText(daily.morning) + ' steps' : '—';
-  $('#nightSteps').textContent = daily ? numberText(daily.night) + ' steps' : '—';
-  $('#lifetimeSteps').textContent = calendar ? numberText(calendar.lifetimeSteps) : '—';
-  const source = daily ? sourceLabels[daily.source] + ' · ' + {
-    verified: 'Verified', reported: 'Awaiting verification', flagged: 'Flagged for review'
-  }[daily.verification] : '';
-  const lastSync = calendar?.lastSync ? 'Last sync ' + istDateTime(calendar.lastSync) : '';
-  $('#stepSource').textContent = [source, lastSync].filter(Boolean).join(' · ');
+  $('#morningSteps').textContent = showSteps(daily?.morning);
+  $('#nightSteps').textContent = showSteps(daily?.night);
+  $('#lifetimeSteps').textContent = calendar?.lastSync ? numberText(calendar.lifetimeSteps) : '—';
+  const source = provisional ? 'Google Health · Provisional'
+    : daily ? sourceLabels[daily.source] + ' · ' + {
+        verified:'Verified',reported:'Awaiting verification',flagged:'Flagged for review'
+      }[daily.verification] : '';
+  const sync = provisional ? google.lastSync : calendar?.lastSync;
+  const lastSync = sync ? 'Last sync ' + istDateTime(sync) : '';
+  $('#stepSource').textContent = [source,lastSync].filter(Boolean).join(' · ');
+  $('#googleCycleRow').hidden = google?.cycleWindowSteps == null;
+  $('#googleCycleSteps').textContent = google?.cycleWindowSteps == null ? '' : numberText(google.cycleWindowSteps);
+  paintGoogleHealth(google);
   renderStepWindows();
 }
 
@@ -278,70 +288,3 @@ function renderStepWindows() {
   writeWindow('#nightWindow', Date.parse(windows?.nightStart), Date.parse(windows?.dayEnd));
 }
 setInterval(renderStepWindows, 1000);
-
-// Native builds supply a local Capacitor plugin. The browser only reads
-// confirmed server snapshots. The native layer owns permissions and sync.
-function stepAdapter() {
-  const capacitor = window.Capacitor;
-  const platform = capacitor?.getPlatform?.();
-  if (!capacitor?.isNativePlatform?.() || !['ios','android'].includes(platform) ||
-    !capacitor.isPluginAvailable?.('DawnStrideSteps')) {
-    return {status: async () => ({state:'unsupported'})};
-  }
-  const plugin = capacitor.Plugins?.DawnStrideSteps || capacitor.registerPlugin?.('DawnStrideSteps');
-  if (!plugin) return {status: async () => ({state:'unavailable'})};
-  return {
-    status: () => plugin.status(),
-    request: () => plugin.requestPermissions(),
-    async sync() {
-      const capturedMember = member?.id;
-      const {data, error} = await client.auth.getSession();
-      const session = data?.session;
-      if (error || !session?.access_token || session.user.id !== capturedMember || leaving) {
-        throw new Error('Step sync requires the current session');
-      }
-      return plugin.sync({accessToken:session.access_token});
-    }
-  };
-}
-const stepData = stepAdapter();
-let stepBusy = false;
-function displayStepConnection(state) {
-  $('#stepStatus').textContent = ({
-    unsupported: 'This browser can display synced steps. Background step tracking requires the native app.',
-    unavailable: 'Step tracking is unavailable on this device.',
-    permission_needed: 'Allow access to your step data to start syncing.',
-    permission_denied: 'Step access is off. You can enable it in your phone settings.',
-    no_data: 'No step data is available yet. Check step access in your phone settings.',
-    ready: 'Step sync is available.',
-    offline: 'Offline. Step data will sync once the connection returns.',
-    syncing: 'Syncing step totals…',
-    error: 'Couldn’t sync steps. Try again.'
-  })[state] || 'Step sync is unavailable.';
-  const button = $('#syncSteps');
-  button.hidden = !stepData.sync || ['unavailable','unsupported'].includes(state);
-  button.disabled = stepBusy;
-  button.textContent = ['permission_needed','permission_denied'].includes(state) ? 'Review step access' : 'Sync steps';
-  button.onclick = async () => {
-    if (stepBusy || leaving) return;
-    stepBusy = true;
-    displayStepConnection('syncing');
-    let outcome = 'error';
-    try {
-      let status = await stepData.status();
-      if (['permission_needed','permission_denied'].includes(status.state)) status = await stepData.request();
-      if (['ready','offline','no_data'].includes(status.state)) status = await stepData.sync();
-      outcome = status.state;
-      if (outcome === 'ready') await refreshChallenge();
-    } catch {
-      outcome = navigator.onLine ? 'error' : 'offline';
-    } finally {
-      stepBusy = false;
-      if (!leaving) displayStepConnection(outcome);
-    }
-  };
-}
-function initializeStepTracking() {
-  void stepData.status().then(({state}) => displayStepConnection(state))
-    .catch(() => displayStepConnection('error'));
-}
