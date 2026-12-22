@@ -11,6 +11,7 @@ files=(
   app.js
   check-in.js
   challenge.js
+  google-health.js
   profile.js
   member.js
   motion.js

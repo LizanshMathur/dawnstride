@@ -256,6 +256,104 @@ test('personal calendars, steps, reconciliation, profiles and claim authorizatio
     assert.equal(await review('issued'), 'issued');
     await role('authenticated', first);
     assert.equal(reward(await dashboard(cycle)).state, 'issued');
+
+    await db.exec('reset role');
+    const googleMigration = readFileSync('20261222080857_google_health.sql','utf8');
+    await db.exec(googleMigration.replaceAll('clock_timestamp()', 'fixture.clock()'));
+    await assert.rejects(db.exec('update dawnstride_private.reward_versions set claims_enabled = true'),
+      /dawnstride_claims_paused/);
+    await db.query('insert into dawnstride_private.google_beta (user_id) values ($1)',[first]);
+    const oauth = (action, member, input = {}) =>
+      value('select dawnstride_google_oauth($1,$2,$3::jsonb) as value',[action,member,JSON.stringify(input)]);
+    const googleSync = (action, member, input = {}) =>
+      value('select dawnstride_google_sync($1,$2,$3::jsonb) as value',[action,member,JSON.stringify(input)]);
+    await role('authenticated', first);
+    await assert.rejects(oauth('start',first),/permission denied/);
+    await assert.rejects(googleSync('begin',first),/permission denied/);
+    assert.equal((await dashboard()).googleHealth.allowed,true);
+    await role('authenticated', second);
+    assert.equal((await dashboard()).googleHealth.allowed,false);
+
+    await time('2028-06-06 07:34:00');
+    await role('service_role');
+    const flow = {stateHash:'test-hash',proofHash:'tab-proof-hash',verifier:'encrypted-verifier'};
+    const captureFlow = capture => oauth('capture',null,{stateHash:capture,code:'encrypted-code',result:'received'});
+    assert.equal((await oauth('start',second,flow)).status,'forbidden');
+    await oauth('start',first,flow);
+    assert.equal((await captureFlow('wrong-state')).ok,false);
+    assert.equal((await captureFlow(flow.stateHash)).ok,true);
+    assert.equal((await captureFlow(flow.stateHash)).ok,false);
+    assert.equal((await oauth('claim',first,{proofHash:'wrong-proof'})).status,'expired');
+    assert.equal((await oauth('claim',second,{proofHash:flow.proofHash})).status,'forbidden');
+    const claimed = await oauth('claim',first,{proofHash:flow.proofHash});
+    assert.equal(claimed.code,'encrypted-code');
+    assert.equal(claimed.verifier,'encrypted-verifier');
+    assert.equal((await oauth('claim',first,{proofHash:flow.proofHash})).status,'expired');
+    assert.equal((await oauth('link',first,{
+      completion:claimed.completion,accountKey:'fingerprint-fixture',credential:'encrypted-token'
+    })).status,'connected');
+    await db.exec('reset role');
+    await db.query('insert into dawnstride_private.google_beta (user_id) values ($1)',[second]);
+    await role('service_role');
+    const otherFlow = {...flow,stateHash:'other-hash'};
+    await oauth('start',second,otherFlow);
+    assert.equal((await captureFlow(otherFlow.stateHash)).ok,true);
+    const other = await oauth('claim',second,{proofHash:otherFlow.proofHash});
+    assert.equal((await oauth('link',second,{
+      completion:other.completion,accountKey:'fingerprint-fixture',credential:'different-encrypted-token'
+    })).status,'already_linked');
+    await oauth('start',second,otherFlow);
+    await time('2028-06-06 07:44:00');
+    assert.equal((await captureFlow(otherFlow.stateHash)).ok,false);
+
+    let batch = await googleSync('begin',first);
+    assert.equal(batch.start,'2028-05-29T18:30:00Z');
+    assert.equal(batch.end,'2028-06-06T02:00:00Z');
+    assert.equal((await googleSync('begin',first)).status,'rate_limited');
+    const imports = [
+      {day:'2028-05-29',total:900,morning:900,night:0}, // settled prior cycle
+      {day:'2028-06-05',total:6000,morning:2000,night:1000},
+      {day:'2028-06-06',total:2500,morning:1000,night:null}
+    ];
+    const saveBatch = status => googleSync('complete',first,{lease:batch.lease,status,
+      days:status==='synced'?imports:[]});
+    assert.equal((await saveBatch('synced')).status,'synced');
+    assert.equal((await saveBatch('synced')).status,'superseded');
+    await role('authenticated',first);
+    let provisional = await dashboard();
+    assert.equal(provisional.googleHealth.daily.total,2500);
+    assert.equal(provisional.googleHealth.daily.night,null);
+    assert.equal(provisional.googleHealth.cycleWindowSteps,4000);
+    assert.equal(provisional.cycle.qualifyingSteps,0);
+    assert.equal(provisional.lifetimeSteps,105000);
+    assert.equal((await dashboard(cycle)).googleHealth.cycleWindowSteps,null);
+    assert.equal(provisional.claimsEnabled,false);
+    await role('authenticated',second);
+    assert.equal((await dashboard()).googleHealth.daily,null);
+    await time('2028-06-06 07:46:00');
+    await role('service_role');
+    batch = await googleSync('begin',first);
+    assert.equal((await saveBatch('synced')).status,'synced');
+    assert.equal(await steps('2028-06-05',6000,{morning:3000}),'verified');
+    await role('authenticated',first);
+    provisional = await dashboard();
+    assert.equal(provisional.googleHealth.cycleWindowSteps,1000);
+    assert.equal(provisional.cycle.qualifyingSteps,3000);
+    await time('2028-06-06 07:48:00');
+    await role('service_role');
+    batch = await googleSync('begin',first);
+    assert.equal((await saveBatch('no_data')).status,'no_data');
+    await role('authenticated',first);
+    assert.equal((await dashboard()).googleHealth.daily,null);
+    assert.equal((await dashboard()).googleHealth.result,'no_data');
+    await time('2028-06-06 07:50:00');
+    await role('service_role');
+    batch = await googleSync('begin',first);
+    assert.equal((await googleSync('disconnect',first)).credential,'encrypted-token');
+    assert.equal((await saveBatch('synced')).status,'disconnected');
+    await role('authenticated',first);
+    assert.equal((await dashboard()).googleHealth.hasConnection,false);
+    assert.equal((await dashboard()).cycle.qualifyingSteps,3000);
   } finally {
     await db.close();
   }

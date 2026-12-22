@@ -1,0 +1,6 @@
+project_id = "dawnstride"
+
+# Google redirects here without a Supabase JWT. Every browser POST checks the
+# current user with Supabase Auth inside the function.
+[functions.google-health]
+verify_jwt = false

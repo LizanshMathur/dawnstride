@@ -231,6 +231,7 @@ function leave(){
   leaving=true;
   if(dialog.open)dialog.close();
   if(profileDialog.open)profileDialog.close();
+  if(googleHealthDialog.open)googleHealthDialog.close();
   replaceAvatarUrl('');
   clearFile();
   document.body.classList.add('waiting');
@@ -270,7 +271,7 @@ if(!client){
     setTimeout(() => {
       void sync();
       void loadMemberProfile();
-      initializeStepTracking();
+      void handleGoogleHealthReturn();
     },0);
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void sync(true)});

@@ -19,6 +19,7 @@ const major = [10,30,60,90];
 const account = {id:'00000000-0000-4000-8000-000000000001',email:'runner@example.invalid'};
 const addDays = (iso, number) => new Date(Date.parse(iso + 'T00:00:00Z') + number * 86400000).toISOString().slice(0,10);
 let verified = 0;
+let health = {allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null};
 
 function snapshot(picked) {
   const latest = fixture.cycle;
@@ -28,7 +29,7 @@ function snapshot(picked) {
     serverTime:fixture.time,localDate:fixture.date,proposedStart:fixture.start,canStart:!latest,
     latestCycleId:latest?.id,activeCycleId:latest?.id,cycle,
     cycles:[latest,previous].filter(Boolean),
-    claimsEnabled:false,daily:fixture.daily||null,lifetimeSteps:fixture.daily?.total||0,lastSync:fixture.daily?.syncedAt||null,
+    googleHealth:health,claimsEnabled:false,daily:fixture.daily||null,lifetimeSteps:fixture.daily?.total||0,lastSync:fixture.daily?.syncedAt||null,
     windows:{
       morningStart:fixture.date+'T01:00:00Z',morningEnd:fixture.date+'T02:30:00Z',
       nightStart:fixture.date+'T17:30:00Z',dayEnd:fixture.date+'T18:30:00Z'
@@ -183,6 +184,28 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await context.route('**/*',route=>{
       const url=route.request().url();
       if(url.startsWith(origin)) return route.continue();
+      if (url.endsWith('/functions/v1/google-health')) {
+        const headers = {
+          'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS',
+          'Access-Control-Allow-Headers':'authorization, content-type'
+        };
+        if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers});
+        const {action,proof}=route.request().postDataJSON();
+        let state;
+        if (action==='finish') {
+          assert.equal(proof,'mock-tab-proof');
+          health={...health,hasConnection:true,status:'connected'};
+          state='connected';
+        } else if (action==='sync') {
+          health={...health,lastSync:fixture.time,result:'synced',cycleWindowSteps:5500,
+            daily:{total:15000,qualifying:5500,morning:4200,night:1300}};
+          state='synced';
+        } else if (action==='disconnect') {
+          health={allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null};
+          state='disconnected';
+        } else assert.fail('Unexpected Google Health mock action');
+        return route.fulfill({headers,contentType:'application/json',body:JSON.stringify({status:state})});
+      }
       if(url.startsWith('https://cdn.jsdelivr.net/npm/@supabase/')) return route.fulfill({
         contentType:'application/javascript',body:'('+installMock.toString()+')('+JSON.stringify(account)+');'
       });
@@ -251,7 +274,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await text('#trackXP',/^0 XP$/);
     await text('#day',/^Day 0$/);
     await view('#startCycle');
-    await text('#stepStatus',/Background step tracking requires the native app/);
+    await text('#stepStatus',/Connect Google Health to import your wearable steps/);
     await noOverflow();
     await button('#theme');
     await view('html.dark');
@@ -387,38 +410,27 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await page.waitForURL('**/index.html#daily');
     await view('#login[open]');
     await text('#trackXP',/1,200 XP/);
-    await page.addInitScript(() => {
-      let state='permission_needed';
-      let attempts=0;
-      window.Capacitor={
-        getPlatform:()=> 'android',
-        isNativePlatform:()=>true,
-        isPluginAvailable:name=>name==='DawnStrideSteps',
-        registerPlugin:()=>({
-          status:async()=>({state}),
-          requestPermissions:async()=>({state: state = state==='permission_needed'?'permission_denied':'ready'}),
-          sync:async ({accessToken}) => {
-            if(accessToken!=='mock-access') throw new Error('Missing member session');
-            return {state: state = ++attempts===1?'offline':'ready'};
-          }
-        })
-      };
+    await page.evaluate(() => {
       localStorage.setItem('mock-session','true');
+      sessionStorage.setItem('dawnstride-google-health-proof','mock-tab-proof');
     });
-    await page.goto(origin+'/dashboard.html');
-    await text('#stepStatus',/Allow access/);
-    await button('#syncSteps');
-    await text('#stepStatus',/Step access is off/);
-    await button('#syncSteps');
-    await text('#stepStatus',/Offline/);
-    fixture.daily = {total:15000,qualifying:5500,morning:4200,night:1300,
-      source:'android_health_connect',verification:'verified',syncedAt:fixture.time};
-    await button('#syncSteps');
-    await text('#stepStatus',/Step sync is available/);
+    await page.goto(origin+'/dashboard.html?google_health=return');
+    await view('#googleHealthDialog[open]');
+    await text('#googleHealthFeedback',/Google Health connected/);
+    await button('#refreshGoogleHealth');
+    await text('#googleHealthFeedback',/step data refreshed/);
+    await text('#googleHealthLastSync',/Last successful sync/);
+    await button('#closeGoogleHealth');
     await text('#dailyTotal',/15,000/);
-    await text('#dailyQualifying',/5,500 verified window steps/);
-    await text('#stepSource',/Health Connect.*Verified/);
-    assert.equal(await page.locator('#stepArc').evaluate(el=>el.style.strokeDasharray),'100, 100');
+    await text('#dailyQualifying',/5,500 provisional window steps/);
+    await text('#stepSource',/Google Health.*Provisional/);
+    await text('#cycleSteps',/^0$/);
+    await button('#profile');
+    await button('#googleHealthMenu');
+    await button('#disconnectGoogleHealth');
+    await text('#googleHealthFeedback',/imports|imported steps/);
+    await button('#closeGoogleHealth');
+    await text('#dailyQualifying',/No step data/);
     assert.deepEqual(errors,[]);
   } finally {
     if(browser) await browser.close();

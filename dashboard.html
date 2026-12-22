@@ -9,15 +9,16 @@
 <link rel="icon" href="dawnstride-mark.png">
 <link rel="apple-touch-icon" href="dawnstride-mark.png">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="dashboard.css?v=2">
+<link rel="stylesheet" href="dashboard.css?v=3">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script defer src="check-in.js?v=4"></script>
 <script defer src="app.js?v=2"></script>
 <script defer src="motion.js?v=2"></script>
 <script defer src="state.js?v=2"></script>
-<script defer src="challenge.js"></script>
+<script defer src="challenge.js?v=2"></script>
 <script defer src="profile.js"></script>
-<script defer src="member.js?v=2"></script>
+<script defer src="google-health.js"></script>
+<script defer src="member.js?v=3"></script>
 </head>
 <body class="waiting">
 <section id="boot" class="panel">
@@ -37,6 +38,7 @@
   <div class="tools"><button id="theme" class="themeSwitch" aria-label="Switch to dark mode"></button><button class="avatar" id="profile" aria-expanded="false" aria-controls="account" aria-label="Profile and settings">DS</button>
    <aside class="panel" id="account" hidden>
      <strong id="address"></strong><p id="accountEmail"></p>
+     <button id="googleHealthMenu" hidden><i data-icon="activity"></i>Google Health</button>
      <button id="editProfile"><i data-icon="settings"></i>Edit profile</button>
      <button id="settings"><i data-icon="settings"></i>Settings</button>
      <button id="myCards"><i data-icon="gift"></i>My rewards</button>
@@ -87,6 +89,7 @@
      <div><dt>Days after today</dt><dd id="daysLeft"></dd></div>
      <div><dt>Qualifying steps</dt><dd id="cycleSteps"></dd></div>
      <div><dt>Approved photo days</dt><dd id="cyclePhotos"></dd></div>
+     <div id="googleCycleRow" hidden><dt>Google Health window steps · provisional</dt><dd id="googleCycleSteps"></dd></div>
     </dl>
     <button class="primary" id="startCycle" hidden>Start challenge</button>
     <div id="nextMilestone" hidden>
@@ -107,8 +110,8 @@
      <div><dt>Lifetime tracked steps</dt><dd id="lifetimeSteps">—</dd></div>
     </dl>
     <p id="stepSource"></p>
-    <p id="stepStatus" role="status">Step tracking is unavailable in this browser.</p>
-    <button class="secondary" id="syncSteps" hidden>Sync steps</button>
+    <p id="stepStatus">Google Health sync is available to authorized beta testers.</p>
+    <button class="secondary" id="googleHealthSteps" hidden>Google Health settings</button>
    </section>
   </div>
   <div class="row">
@@ -173,6 +176,21 @@
   <p id="profileStatus" role="status"></p>
   <div class="actions"><button class="primary" id="saveProfile" type="submit">Save profile</button></div>
  </form>
+</dialog>
+<dialog id="googleHealthDialog" aria-labelledby="googleHealthTitle">
+ <button type="button" id="closeGoogleHealth" class="round" aria-label="Close Google Health"><i data-icon="close"></i></button>
+ <h2 id="googleHealthTitle">Google Health</h2>
+ <p>DawnStride requests read-only access to Google Health activity and fitness data. It reads step totals from supported Google and Fitbit wearables to show your activity and IST window progress.</p>
+ <p>Imports are provisional and cannot unlock rewards. Disconnecting removes your imported step totals and stored access from DawnStride.</p>
+ <p class="googlePolicy">DawnStride handles Google Health data under the Google Health API Developer and User Data Policy, including its Limited Use requirements.</p>
+ <p id="googleHealthStatus" role="status"></p>
+ <p id="googleHealthLastSync" hidden></p>
+ <div class="actions">
+  <button type="button" id="connectGoogleHealth" class="primary" hidden>Connect Google Health</button>
+  <button type="button" id="refreshGoogleHealth" class="primary" hidden>Refresh steps</button>
+  <button type="button" id="disconnectGoogleHealth" class="secondary" hidden>Disconnect and delete imports</button>
+ </div>
+ <p id="googleHealthFeedback" role="status"></p>
 </dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
 </body></html>
