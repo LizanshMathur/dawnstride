@@ -3,9 +3,48 @@
 /.wrangler/
 /supabase/.temp/
 /supabase/.branches/
+
+# Local graph output and imported material
+graphify-out/
+/raw/
+
+# Local environments and generated caches
+.venv/
+venv/
+env/
+__pycache__/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment configuration and credentials
 .env
 .env.*
-!.env.example
+*.env
+*.env.*
+!/.env.example
+.envrc
 .dev.vars
 .dev.vars.*
+secrets/
+.secrets/
+credentials/
+service-account*.json
+*.pem
+*.key
+*.p12
+
+# Private material and local database exports
+private-data/
+private-photos/
+local-data/
+db-dumps/
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
 .DS_Store

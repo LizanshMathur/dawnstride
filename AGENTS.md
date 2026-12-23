@@ -4,6 +4,13 @@
 
 Read CONTEXT.md and the current files for the requested change. Check the branch and any local edits before changing files. If the latest user request changes an earlier decision, follow the latest request and update the decision in CONTEXT.md. Treat credentials, private photos and sample member data as sensitive. Keep them out of docs, screenshots and commits.
 
+## Consult the local knowledge graph
+
+- Before modifying existing functionality, query the local graph with `graphify query "<feature or symbol>"` to locate entry points, callers, and relevant tests. Verify each relevant relationship in the current source before editing.
+- If the graph is missing, create it from the repository root with `graphify extract . --code-only`. If the relevant sources changed since the last scan, refresh it with `graphify update .` before relying on it. If Graphify is unavailable, trace the same paths directly through the source and tests.
+- To set up the optional local tool, run `uv tool install 'graphifyy[sql]==0.9.132'`. Keep Git ignore handling enabled and index repository source only. Keep credentials, private photos, member data, and database exports out of the graph. Keep all Graphify output local under `graphify-out/`.
+- Run Graphify manually during development. Keep it out of Git hooks, CI, the Cloudflare build, public assets, and runtime dependencies.
+
 ## Preserve the approved experience
 
 - The first view at the website root shows the illustrated mountain track, dots, animated runner with two alternating legs, gift markers, visible XP and day/night switch. Use the same components before and after sign-in.
