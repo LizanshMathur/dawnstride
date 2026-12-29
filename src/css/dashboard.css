@@ -19,8 +19,8 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 .bar{height:80px;justify-content:space-between;position:relative}
 .brand{font-size:1.55rem;letter-spacing:-1.25px;gap:10px;font-weight:850}
 .logo,.round,.avatar,.badge,.dayDot{display:grid;place-items:center;border-radius:50%}
-.logo{width:42px;height:42px;background:#d6f771;color:#133c27}
-.logo svg{width:33px;height:33px;stroke-width:2.45}
+.logo{width:42px;height:42px;background:#08242A;flex:none}
+.logo img{display:block;width:30px;height:auto}
 nav{gap:35px;height:100%;position:absolute;left:50%;transform:translateX(-50%)}
 nav a{height:100%;gap:8px;font-size:.95rem;font-weight:600;color:var(--muted);position:relative}
 nav a[aria-current],nav a:hover{color:var(--accent)}
@@ -173,6 +173,8 @@ dialog::backdrop{background:#071c16a0;backdrop-filter:blur(4px)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .ticket{position:relative;max-width:285px;width:90%;margin:13px auto 22px;padding:19px 22px;text-align:left;background:linear-gradient(135deg,#ffffff80,transparent),var(--ticket);color:#123221;border:1px solid #fff5;border-radius:17px;box-shadow:0 7px 18px #0b23131a;transform:rotate(-3deg);font-weight:780;letter-spacing:-.04em}
+.ticketBrand,.footerBrand{display:inline-flex;align-items:center;gap:6px}
+.footerBrand{color:var(--ink);font-weight:750}
 .ticket strong{display:block;font-size:1.6rem;letter-spacing:-.06em;margin:20px 0 4px}
 #contents .ticket canvas{position:absolute;bottom:12px;right:9px;width:34%;height:auto;filter:drop-shadow(0 5px 4px #21291330)}
 #contents .ticket small{color:inherit;letter-spacing:.1em;font-size:.77rem}

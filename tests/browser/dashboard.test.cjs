@@ -238,6 +238,11 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     );
     const view = (selector,state='visible')=>page.locator(selector).waitFor({state});
     const button = selector=>page.locator(selector).click();
+    const brandImage = async (selector, file) => {
+      const image = page.locator(selector);
+      assert.equal(new URL(await image.getAttribute('src'),origin).pathname,'/'+file);
+      await image.evaluate(img=>img.decode());
+    };
     const noOverflow = async () => assert.ok(await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1
     ));
@@ -271,7 +276,32 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
       try {
         await desktopPage.goto(origin);
         await desktopPage.locator('#splash').waitFor({state:'visible'});
+        await desktopPage.locator('#splash img').evaluate(img=>img.decode());
         await desktopPage.locator('#splash').waitFor({state:'hidden'});
+        const maskable = await desktopPage.evaluate(async () => {
+          const img = new Image();
+          img.src = '/dawnstride-maskable-512.png';
+          await img.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = img.naturalWidth;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img,0,0);
+          const {data} = ctx.getImageData(0,0,canvas.width,canvas.height);
+          let gold = 0, outside = 0, transparent = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const [r,g,b,a] = data.subarray(i,i+4);
+            if (a !== 255) transparent++;
+            if (r === 255 && g === 189 && b === 104) gold++;
+            if (r === 8 && g === 36 && b === 42) continue;
+            const x = (i/4) % canvas.width + 0.5;
+            const y = Math.floor((i/4) / canvas.width) + 0.5;
+            if (Math.hypot(x-canvas.width/2,y-canvas.height/2) > canvas.width*.4) outside++;
+          }
+          return {gold,outside,transparent};
+        });
+        assert.ok(maskable.gold > 10000);
+        assert.equal(maskable.outside,0);
+        assert.equal(maskable.transparent,0);
         assert.match(await desktopPage.locator('h1').innerText(), /Own your\s+mornings/);
         assert.equal(await desktopPage.locator('#gift-cards').evaluate(
           section=>getComputedStyle(section).gridTemplateColumns.split(' ').length
@@ -295,6 +325,9 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
         await desktop.close();
       }
       await page.goto(origin);
+      await brandImage('header .brand img','dawnstride-crest.svg');
+      await brandImage('footer .brand img','dawnstride-favicon.svg');
+      await brandImage('#gift-face .brand img','dawnstride-crest.svg');
       await noOverflow();
       await view('#splash','hidden');
       await button('#theme');
@@ -328,6 +361,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
       await page.keyboard.press('Escape');
       await button('.hero [data-install]');
       await view('#ios');
+      await brandImage('#install img.app','dawnstride-mark.png');
       await text('#ios',/Open as Web App/);
       await button('#platforms button:last-child');
       await text('#android',/Add to Home screen/);
@@ -348,6 +382,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
       await button('header .signin');
       await page.waitForURL('**/app#daily');
       await view('#login[open]');
+      await brandImage('#login .logo img','dawnstride-crest.svg');
     });
     await t.test('legacy root links forward the query and keep each application destination', async () => {
       for (const [anchor,selector] of [
@@ -369,6 +404,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
       const legal = await page.request.get(origin+path);
       assert.equal(legal.status(),200);
       const copy = await legal.text();
+      assert.match(copy,/<a class="brand" href="\/"><img src="\/dawnstride-favicon\.svg"/);
       assert.match(copy,/does not set its own minimum age/i);
       assert.doesNotMatch(copy,/at least 18|adults only|over 18/i);
     }
@@ -377,6 +413,8 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     assert.equal(await page.locator('.pin').count(),11);
     assert.equal(await page.locator('.pin.smallGift').count(),6);
     await view('#runner');
+    await brandImage('header .brand img','dawnstride-crest.svg');
+    await brandImage('footer .footerBrand img','dawnstride-favicon.svg');
     await noOverflow();
 
     await button('#theme');
@@ -423,6 +461,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     assert.equal(await page.locator('#shelf .reward:not([hidden])').count(),6);
     await button('#shelf .reward:not([hidden]) >> nth=0');
     await text('#contents',/Illustrative reward/);
+    await brandImage('.ticketBrand img','dawnstride-favicon.svg');
     await button('#close');
     await button('nav a[href="#dashboard"]');
 
@@ -435,11 +474,16 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await page.locator('#member-email').fill(account.email);
     await button('#request-code button');
     await page.locator('#member-code').fill('123456');
+    await brandImage('#login .logo img','dawnstride-crest.svg');
     await button('#verify-code [type=submit]');
     await page.waitForURL('**/dashboard');
     await text('#trackXP',/^0 XP$/);
     await text('#day',/^Day 0$/);
     await view('#startCycle');
+    await brandImage('header .brand img','dawnstride-crest.svg');
+    await brandImage('#boot img','dawnstride-favicon.svg');
+    await brandImage('footer .footerBrand img','dawnstride-favicon.svg');
+    await view('.stepRing i[data-icon="run"] svg');
     await text('#stepStatus',/Connect Google Health to import your step totals/);
     await noOverflow();
     await button('#theme');

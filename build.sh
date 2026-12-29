@@ -27,8 +27,14 @@ sources=(
   src/css/legal.css
   src/css/morning.css
   src/manifest.webmanifest
+  src/assets/icons/dawnstride-crest.svg
+  src/assets/icons/dawnstride-crest.png
+  src/assets/icons/dawnstride-favicon.svg
   src/assets/icons/dawnstride-app-512.png
   src/assets/icons/dawnstride-mark.png
+  src/assets/icons/dawnstride-maskable-512.png
+  src/assets/icons/apple-touch-icon.png
+  src/assets/icons/dawnstride-social.png
   src/assets/images/valley.png
   src/assets/homepage/app.png
   src/assets/homepage/day.webp

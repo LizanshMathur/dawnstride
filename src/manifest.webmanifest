@@ -6,18 +6,26 @@
   "start_url": "/dashboard",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7ed",
-  "theme_color": "#f6f7ed",
+  "background_color": "#08242A",
+  "theme_color": "#08242A",
   "icons": [
     {
-      "src": "dawnstride-mark.png",
+      "src": "dawnstride-mark.png?v=2",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "dawnstride-app-512.png",
+      "src": "dawnstride-app-512.png?v=2",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "dawnstride-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

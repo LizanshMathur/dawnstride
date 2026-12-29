@@ -192,7 +192,7 @@ function rewardTitle(reward) {
 }
 function rewardArt(reward) {
   return reward.kind==='final'?'<canvas></canvas>':
-    '<div class="ticket" style="--ticket:'+rewardColor(reward.day)+'"><div>DawnStride</div>'+
+    '<div class="ticket" style="--ticket:'+rewardColor(reward.day)+'"><div class="ticketBrand"><img src="/dawnstride-favicon.svg" alt="" width="25" height="25">DawnStride</div>'+
     '<strong>Gift Card</strong><small>DAY '+reward.day+'</small><canvas></canvas></div>';
 }
 function playTour(){

@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DawnStride — My journey</title>
 <meta name="theme-color" content="#f7f8f2">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="dawnstride-mark.png">
-<link rel="apple-touch-icon" href="dawnstride-mark.png">
+<link rel="manifest" href="/manifest.webmanifest?v=2">
+<link rel="icon" href="/dawnstride-mark.png?v=2" sizes="192x192" type="image/png">
+<link rel="icon" href="/dawnstride-favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="dashboard.css?v=5">
+<link rel="stylesheet" href="dashboard.css?v=6">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script defer src="check-in.js?v=4"></script>
 <script defer src="app.js?v=2"></script>
 <script defer src="motion.js?v=2"></script>
-<script defer src="state.js?v=4"></script>
+<script defer src="state.js?v=5"></script>
 <script defer src="challenge.js?v=3"></script>
 <script defer src="profile.js"></script>
 <script defer src="google-health.js?v=3"></script>
@@ -23,14 +24,14 @@
 </head>
 <body class="waiting">
 <section id="boot" class="panel">
- <img src="dawnstride-mark.png" alt="" width="60" height="60">
+ <img src="/dawnstride-favicon.svg" alt="" width="60" height="60">
  <h2>DawnStride</h2><p id="loadingMessage" role="status">Loading your mornings…</p>
  <div class="actions" id="retryActions" hidden><button id="retry" class="primary">Try again</button><button class="secondary" id="exit">Sign out</button><button class="secondary" id="bootPrivacy">Privacy &amp; account</button></div>
  <noscript>Enable JavaScript to sign in.</noscript>
 </section>
 <header>
  <div class="wrap bar">
-  <a class="brand" href="#dashboard" aria-label="DawnStride home"><span class="logo"><i data-icon="run"></i></span>DawnStride</a>
+  <a class="brand" href="#dashboard" aria-label="DawnStride home"><span class="logo"><img src="/dawnstride-crest.svg" alt="" width="48" height="40"></span>DawnStride</a>
   <nav aria-label="Main navigation"><span id="navPill" aria-hidden="true"></span>
    <a href="#dashboard"><i data-icon="home"></i>Dashboard</a>
    <a href="#activity"><i data-icon="activity"></i>Activity</a>
@@ -147,7 +148,7 @@
   <p class="note" id="empty" hidden>No matching rewards. Try “30” or “final”.</p>
   <p class="note" id="rewardAvailability"></p>
  </section>
- <footer class="legalFooter"><span>Private beta · India (IST)</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><button id="refresh"><i data-icon="replay"></i> Refresh</button></footer>
+ <footer class="legalFooter"><span class="footerBrand"><img src="/dawnstride-favicon.svg" alt="" width="24" height="24">DawnStride</span><span>Private beta · India (IST)</span><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><button id="refresh"><i data-icon="replay"></i> Refresh</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle"><button id="close" class="round" aria-label="Close"><i data-icon="close"></i></button><div id="contents"></div>
 <section id="photoPanel" hidden>

@@ -22,7 +22,7 @@ img{display:block;max-width:100%}
 header,nav,.controls,.brand,.actions,.kicker,.hero-base,.hero-base a,#sound,.play,.pill,.signin,footer .wrap,#days{display:flex;align-items:center}
 header.wrap{margin-block:0;justify-content:space-between;min-height:104px;position:relative}
 .brand{gap:10px;font-size:1.55rem;font-weight:800;letter-spacing:-.055em;line-height:1.2}
-.brand svg{width:43px;height:38px;color:var(--gold)}
+.brand img{width:43px;height:auto;flex:none}
 nav{gap:clamp(24px,3vw,54px)}
 header nav{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
 header nav a,.signin,footer a:not(.brand){padding-block:12px;font-size:.94rem;font-weight:650}
@@ -108,7 +108,6 @@ details a{text-decoration:underline;text-underline-offset:4px}
 .closing h2{margin:0}.closing em{color:var(--peach)}.closing p{margin:14px 0 30px}
 footer .wrap{gap:32px;padding-block:44px}
 footer .brand{margin-right:auto}
-footer .brand svg{color:var(--accent)}
 @media(hover:hover){
 .pill:hover{background:#ffd091;transform:translateY(-2px);box-shadow:0 8px 24px #001d2026}
 .signin:hover,.play:hover span{background:#fdfaf1;color:#0e332d}
@@ -118,9 +117,9 @@ summary:hover{color:var(--accent)}
 }
 #splash{display:none}
 @media(prefers-reduced-motion:no-preference){
-.first #splash{display:grid;position:fixed;inset:0;background:#072d2a;color:var(--peach);z-index:20;place-items:center;animation:fade .38s .48s both;pointer-events:none}
+.first #splash{display:grid;position:fixed;inset:0;background:#08242A;z-index:20;place-items:center;animation:fade .38s .48s both;pointer-events:none}
 #splash span{overflow:hidden}
-#splash svg{display:block;width:96px;height:82px;animation:rise .56s var(--ease) both}
+#splash img{width:96px;height:auto;animation:rise .56s var(--ease) both}
 @keyframes rise{from{transform:translateY(105%)}}
 @keyframes fade{to{opacity:0;visibility:hidden}}
 }
@@ -132,7 +131,7 @@ dialog[open]{animation:enter .34s var(--ease)}
 .x{position:absolute;z-index:2;top:14px;right:14px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--shade)}
 #menu nav{flex-direction:column;align-items:start;font-size:1.7rem;letter-spacing:-.04em;gap:14px;margin-bottom:32px}
 #install{text-align:center}
-.app{width:68px;border-radius:19px;margin:auto}
+.app{width:68px;height:auto;border-radius:19px;margin:auto}
 dialog h2{font-size:clamp(2rem,5vw,2.9rem)}
 #platforms{display:flex;isolation:isolate;background:var(--shade);padding:4px;border-radius:99px;margin:26px 0;position:relative}
 #platforms button{width:50%;padding:10px;font-weight:750}
@@ -185,7 +184,7 @@ footer .wrap{flex-wrap:wrap;gap:22px}footer small{width:100%}
 .night .land{background-image:url(/mobile-night.webp),url(/mobile.webp)}
 .hero:after{background:linear-gradient(180deg,transparent 28%,#051e1c33 47%,transparent 63%,transparent 87%,#041c1e99)}
 header.wrap{min-height:80px}
-.brand{font-size:1.22rem;gap:6px}.brand svg{width:32px;height:32px}
+.brand{font-size:1.22rem;gap:6px}.brand img{width:32px}
 .controls{gap:12px}.signin{font-size:.87rem;min-height:44px;padding:8px 14px}
 #theme{width:44px;justify-content:center}
 #theme:before,#theme:after{display:none}
@@ -273,7 +272,7 @@ em{letter-spacing:-.048em}
 #gift-face[data-art=moon]{--scene:url(/night.webp);background-position:80% center}
 #gift-face[data-art=medal]{--scene:url(/dusk.webp)}
 #gift-face .brand{font-size:5cqw;gap:1.5cqw}
-#gift-face .brand svg{width:8.4cqw;height:7cqw}
+#gift-face .brand img{width:8.4cqw}
 #gift-face strong{font:italic 430 10.5cqw/1 News,serif;letter-spacing:-.05em;text-shadow:0 1px 6px #06242160}
 #gift-face small{display:block;color:#ffe8bb;font-size:3.6cqw;text-transform:uppercase;font-weight:750;letter-spacing:.16em}
 .foil{position:absolute;top:6.5cqw;right:6.5cqw;display:grid;place-items:center;color:#522e12;background:linear-gradient(130deg,#c67a28,#ffe9b6,#ec9d43);width:12cqw;height:12cqw;border-radius:50%;box-shadow:0 0 0 1px #92672b,0 0 0 3px #ffdf9c}
@@ -296,7 +295,7 @@ em{letter-spacing:-.048em}
 #see-rewards{text-decoration:underline;text-underline-offset:3px}
 @media(min-width:931px) and (max-width:1160px){
 header nav{gap:1.65vw}header nav a{font-size:.86rem}
-header .brand{font-size:1.25rem}header .brand svg{width:36px}
+header .brand{font-size:1.25rem}header .brand img{width:36px}
 .signin{padding-inline:18px}
 }
 @media(max-width:1080px){
