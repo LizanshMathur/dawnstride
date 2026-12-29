@@ -10,13 +10,13 @@
 <link rel="icon" href="/dawnstride-favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="dashboard.css?v=6">
+<link rel="stylesheet" href="dashboard.css?v=7">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script defer src="check-in.js?v=4"></script>
 <script defer src="app.js?v=2"></script>
 <script defer src="motion.js?v=2"></script>
 <script defer src="state.js?v=5"></script>
-<script defer src="challenge.js?v=3"></script>
+<script defer src="challenge.js?v=4"></script>
 <script defer src="profile.js"></script>
 <script defer src="google-health.js?v=3"></script>
 <script defer src="privacy.js"></script>
@@ -90,9 +90,9 @@
      <div><dt>Start date</dt><dd id="cycleStart"></dd></div>
      <div><dt>End date</dt><dd id="cycleEnd"></dd></div>
      <div><dt>Days after today</dt><dd id="daysLeft"></dd></div>
-     <div><dt>Qualifying steps</dt><dd id="cycleSteps"></dd></div>
+     <div><dt>Verified qualifying steps</dt><dd id="cycleSteps"></dd></div>
      <div><dt>Approved photo days</dt><dd id="cyclePhotos"></dd></div>
-     <div id="googleCycleRow" hidden><dt>Google Health window steps · provisional</dt><dd id="googleCycleSteps"></dd></div>
+     <div id="googleCycleRow" hidden><dt>Google Health cycle window steps · provisional</dt><dd id="googleCycleSteps"></dd></div>
     </dl>
     <button class="primary" id="startCycle" hidden>Start challenge</button>
     <div id="nextMilestone" hidden>
@@ -134,6 +134,15 @@
     <div class="head"><button id="prev" class="round" aria-label="Previous month"><i data-icon="prev"></i></button><h3 id="monthTitle"></h3><button id="next" class="round" aria-label="Next month"><i data-icon="next"></i></button></div>
     <div id="dates"></div>
     <div class="legend"><span><i data-icon="check"></i> Accepted</span><span><i class="amber"></i> Pending</span><span><i class="rose"></i> Declined</span><span>Outline · Today</span></div>
+  </section>
+  <section class="panel month stepHistory" id="googleStepHistory" aria-labelledby="googleStepHistoryTitle" hidden>
+   <h3 id="googleStepHistoryTitle">Google Health step history</h3>
+   <p>Provisional activity for personal tracking. Window steps come from 6:30–8:00 AM and 11:00 PM–midnight IST.</p>
+   <p id="googleStepHistoryStatus" role="status"></p>
+   <table id="googleStepHistoryTable" aria-labelledby="googleStepHistoryTitle" hidden>
+    <thead><tr><th scope="col">Date (IST)</th><th scope="col">Total</th><th scope="col">Morning</th><th scope="col">Night</th><th scope="col">Window total</th></tr></thead>
+    <tbody id="googleStepHistoryDays"></tbody>
+   </table>
   </section>
  </section>
  <section id="rewards" hidden>

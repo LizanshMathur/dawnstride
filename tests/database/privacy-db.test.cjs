@@ -24,7 +24,7 @@ test('privacy jobs, authorization and retention preserve recent and ten most rec
   grant select,insert,delete on storage.objects to authenticated;
   insert into auth.users values('${a}'),('${b}');
   insert into auth.sessions values('${sessionA}','${a}',null),('${sessionB}','${b}',now()-interval '1 minute');`);
-  for(const file of ['202612200001_check_ins.sql','20261221135705_personal_challenges.sql','20261222080857_google_health.sql','20261222094000_privacy_controls.sql','20261222100641_privacy_deletion_safety.sql']) await db.exec(readFileSync(join(migrations,file),'utf8'));
+  for(const file of ['202612200001_check_ins.sql','20261221135705_personal_challenges.sql','20261222080857_google_health.sql','20261222094000_privacy_controls.sql','20261222100641_privacy_deletion_safety.sql','20261229102152_google_step_history.sql']) await db.exec(readFileSync(join(migrations,file),'utf8'));
   // A: 12 old accepted, one old rejected, one old pending, one recent.
   await db.exec(`insert into public.dawnstride_check_ins
     select '${a}', date '2025-01-01'+n, '${a}/'||to_char(date '2025-01-01'+n,'YYYY-MM-DD')||'.jpg',

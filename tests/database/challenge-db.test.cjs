@@ -308,6 +308,11 @@ test('personal calendars, steps, reconciliation, profiles and claim authorizatio
     await time('2028-06-06 07:44:00');
     assert.equal((await captureFlow(otherFlow.stateHash)).ok,false);
 
+    await db.exec('reset role');
+    await db.query(`insert into dawnstride_private.google_daily_steps values ($1,'2028-05-28',100,0,null)`,[first]);
+    const historyMigration = readFileSync(join(migrations,'20261229102152_google_step_history.sql'),'utf8');
+    await db.exec(historyMigration.replaceAll('clock_timestamp()', 'fixture.clock()'));
+    await role('service_role');
     let batch = await googleSync('begin',first);
     assert.equal(batch.start,'2028-05-29T18:30:00Z');
     assert.equal(batch.end,'2028-06-06T02:00:00Z');
@@ -317,45 +322,85 @@ test('personal calendars, steps, reconciliation, profiles and claim authorizatio
       {day:'2028-06-05',total:6000,morning:2000,night:1000},
       {day:'2028-06-06',total:2500,morning:1000,night:null}
     ];
-    const saveBatch = status => googleSync('complete',first,{lease:batch.lease,status,
-      days:status==='synced'?imports:[]});
-    assert.equal((await saveBatch('synced')).status,'synced');
+    const saveBatch = (status, days = status==='synced' ? imports : []) =>
+      googleSync('complete',first,{lease:batch.lease,status,days});
+    const synced = await saveBatch('synced');
+    assert.equal(synced.status,'synced');
+    assert.equal(synced.cycleWindowSteps,4000);
     assert.equal((await saveBatch('synced')).status,'superseded');
     await role('authenticated',first);
     let provisional = await dashboard();
     assert.equal(provisional.googleHealth.daily.total,2500);
     assert.equal(provisional.googleHealth.daily.night,null);
+    assert.deepEqual(provisional.googleHealth.history,[
+      {date:'2028-06-06',total:2500,morning:1000,night:null,qualifying:1000},
+      {date:'2028-06-05',total:6000,morning:2000,night:1000,qualifying:3000},
+      {date:'2028-05-28',total:100,morning:0,night:null,qualifying:0}
+    ]);
     assert.equal(provisional.googleHealth.cycleWindowSteps,4000);
     assert.equal(provisional.cycle.qualifyingSteps,0);
     assert.equal(provisional.lifetimeSteps,105000);
-    assert.equal((await dashboard(cycle)).googleHealth.cycleWindowSteps,null);
+    assert.equal((await dashboard(cycle)).googleHealth.cycleWindowSteps,0);
     assert.equal(provisional.claimsEnabled,false);
     await role('authenticated',second);
     assert.equal((await dashboard()).googleHealth.daily,null);
+    assert.deepEqual((await dashboard()).googleHealth.history,[]);
+    await assert.rejects(db.query('select * from dawnstride_private.google_daily_steps'),/permission denied/);
     await time('2028-06-06 07:46:00');
     await role('service_role');
     batch = await googleSync('begin',first);
-    assert.equal((await saveBatch('synced')).status,'synced');
+    assert.equal((await saveBatch('synced')).cycleWindowSteps,4000);
     assert.equal(await steps('2028-06-05',6000,{morning:3000}),'verified');
+    assert.equal(await steps('2028-06-06',1200,{morning:800,observed:'2028-06-06T02:00:00Z'}),'verified');
     await role('authenticated',first);
     provisional = await dashboard();
-    assert.equal(provisional.googleHealth.cycleWindowSteps,1000);
-    assert.equal(provisional.cycle.qualifyingSteps,3000);
+    assert.equal(provisional.googleHealth.daily.total,2500);
+    assert.equal(provisional.daily.total,1200);
+    assert.equal(provisional.googleHealth.cycleWindowSteps,4000);
+    assert.equal(provisional.cycle.qualifyingSteps,3800);
     await time('2028-06-06 07:48:00');
     await role('service_role');
     batch = await googleSync('begin',first);
-    assert.equal((await saveBatch('no_data')).status,'no_data');
+    const revised = {...imports[2],total:500,morning:250};
+    assert.equal((await saveBatch('synced',[revised])).cycleWindowSteps,250);
     await role('authenticated',first);
-    assert.equal((await dashboard()).googleHealth.daily,null);
-    assert.equal((await dashboard()).googleHealth.result,'no_data');
+    assert.deepEqual((await dashboard()).googleHealth.history.map(day=>day.date),['2028-06-06','2028-05-28']);
     await time('2028-06-06 07:50:00');
     await role('service_role');
     batch = await googleSync('begin',first);
+    const empty = await saveBatch('no_data');
+    assert.equal(empty.status,'no_data');
+    assert.equal(empty.cycleWindowSteps,null);
+    await role('authenticated',first);
+    assert.equal((await dashboard()).googleHealth.daily,null);
+    assert.equal((await dashboard()).googleHealth.result,'no_data');
+    assert.deepEqual((await dashboard()).googleHealth.history.map(day=>day.date),['2028-05-28']);
+    await db.exec('reset role');
+    await db.query(`insert into dawnstride_private.google_daily_steps
+      select $1, date '2028-05-27' - n, 100, 50, null from generate_series(0,30) n`,[first]);
+    await role('authenticated',first);
+    const recent = (await dashboard()).googleHealth.history;
+    assert.equal(recent.length,30);
+    assert.equal(recent[0].date,'2028-05-28');
+    assert.equal(recent.at(-1).date,'2028-04-29');
+    await time('2028-06-06 07:52:00');
+    await role('service_role');
+    batch = await googleSync('begin',first);
+    await db.exec('reset role');
+    await db.query('delete from dawnstride_private.google_beta where user_id = $1',[first]);
+    await role('authenticated',first);
+    assert.deepEqual((await dashboard()).googleHealth.history,[]);
+    await role('service_role');
     assert.equal((await googleSync('disconnect',first)).credential,'encrypted-token');
+    assert.equal((await saveBatch('synced')).status,'forbidden');
+    await db.exec('reset role');
+    await db.query('insert into dawnstride_private.google_beta values ($1)',[first]);
+    await role('service_role');
     assert.equal((await saveBatch('synced')).status,'disconnected');
     await role('authenticated',first);
     assert.equal((await dashboard()).googleHealth.hasConnection,false);
-    assert.equal((await dashboard()).cycle.qualifyingSteps,3000);
+    assert.deepEqual((await dashboard()).googleHealth.history,[]);
+    assert.equal((await dashboard()).cycle.qualifyingSteps,3800);
   } finally {
     await db.close();
   }

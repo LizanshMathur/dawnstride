@@ -24,7 +24,7 @@ const account = {id:'00000000-0000-4000-8000-000000000001',email:'runner@example
 const addDays = (iso, number) => new Date(Date.parse(iso + 'T00:00:00Z') + number * 86400000).toISOString().slice(0,10);
 let verified = 0;
 let deletionStatus = 'reauth_required';
-let health = {allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null};
+let health = {allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null,history:[]};
 
 function snapshot(picked) {
   const latest = fixture.cycle;
@@ -203,8 +203,11 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
           health={...health,hasConnection:true,status:'connected'};
           state='connected';
         } else if (action==='sync') {
-          health={...health,lastSync:fixture.time,result:'synced',cycleWindowSteps:5500,
-            daily:{total:15000,qualifying:5500,morning:4200,night:1300}};
+          const daily = {total:15000,qualifying:5500,morning:4200,night:1300};
+          health={...health,lastSync:fixture.time,result:'synced',cycleWindowSteps:5700,daily,history:[
+            {date:fixture.date,...daily},
+            {date:addDays(fixture.date,-1),total:900,qualifying:200,morning:200,night:null}
+          ]};
           state='synced';
         } else if (action==='start') {
           assert.equal(consent,true);
@@ -212,7 +215,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
         } else if(action==='delete_account'){
           assert.equal(confirmation,'DELETE');state=deletionStatus;
         } else if (action==='disconnect') {
-          health={allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null};
+          health={allowed:true,hasConnection:false,status:'disconnected',daily:null,cycleWindowSteps:null,history:[]};
           state='disconnected';
         } else assert.fail('Unexpected Google Health mock action');
         return route.fulfill({headers,contentType:'application/json',body:JSON.stringify({status:state})});
@@ -686,9 +689,35 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await text('#googleHealthLastSync',/Last successful sync/);
     await button('#closeGoogleHealth');
     await text('#dailyTotal',/15,000/);
-    await text('#dailyQualifying',/5,500 provisional window steps/);
+    await text('#dailyQualifying',/5,500 provisional qualifying steps/);
+    await text('#morningSteps',/4,200 steps/);
+    await text('#nightSteps',/1,300 steps/);
     await text('#stepSource',/Google Health.*Provisional/);
+    await text('#googleCycleSteps',/^5,700$/);
     await text('#cycleSteps',/^0$/);
+    await button('nav a[href="#activity"]');
+    await view('#googleStepHistoryTable');
+    const importedDays = page.locator('#googleStepHistoryDays tr');
+    assert.equal(await importedDays.count(),2);
+    assert.deepEqual(await importedDays.nth(0).locator('td').allTextContents(),['15,000','4,200','1,300','5,500']);
+    assert.deepEqual(await importedDays.nth(1).locator('td').allTextContents(),['900','200','—','200']);
+    await noOverflow();
+    const darkHistory = await page.locator('html.dark').count();
+    await button('#theme');
+    await view(darkHistory ? 'html:not(.dark)' : 'html.dark');
+    await noOverflow();
+    await button('#theme');
+    await button('nav a[href="#dashboard"]');
+    fixture.daily={source:'android_health_connect',verification:'verified',syncedAt:fixture.time,
+      total:1800,qualifying:800,morning:800,night:0};
+    await button('#refresh');
+    await text('#dailyTotal',/^1,800$/);
+    await text('#stepSource',/Health Connect.*Verified/);
+    await text('#googleCycleSteps',/^5,700$/);
+    await button('nav a[href="#activity"]');
+    await text('#googleStepHistoryDays',/15,000/);
+    await button('nav a[href="#dashboard"]');
+    fixture.daily=null;
     await button('#profile');
     await button('#googleHealthMenu');
     assert.ok(await page.locator('#connectGoogleHealth').isDisabled());
@@ -703,6 +732,10 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await text('#googleHealthFeedback',/imports|imported steps/);
     await button('#closeGoogleHealth');
     await text('#dailyQualifying',/No step data/);
+    await button('nav a[href="#activity"]');
+    await view('#googleStepHistory','hidden');
+    assert.equal(await importedDays.count(),0);
+    await button('nav a[href="#dashboard"]');
     await button('#profile');
     await button('#privacySettings');
     await view('#privacyDialog[open]');
