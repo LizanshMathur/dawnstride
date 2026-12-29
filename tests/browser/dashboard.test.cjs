@@ -440,7 +440,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await text('#trackXP',/^0 XP$/);
     await text('#day',/^Day 0$/);
     await view('#startCycle');
-    await text('#stepStatus',/Connect Google Health to import your wearable steps/);
+    await text('#stepStatus',/Connect Google Health to import your step totals/);
     await noOverflow();
     await button('#theme');
     await view('html.dark');
@@ -634,6 +634,8 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await page.goto(origin+'/dashboard.html?google_health=return&source=legacy');
     await view('#googleHealthDialog[open]');
     await text('#googleHealthFeedback',/Google Health connected/);
+    await text('#googleHealthDialog',/phone and wearable steps, synced fitness app records, and manually logged steps/);
+    await text('#refreshGoogleHealth',/Agree and refresh steps/);
     assert.equal(new URL(page.url()).search,'?source=legacy');
     await button('#refreshGoogleHealth');
     await text('#googleHealthFeedback',/step data refreshed/);

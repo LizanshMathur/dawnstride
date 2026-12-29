@@ -39,7 +39,7 @@ function paintGoogleHealth(snapshot) {
   const linked = snapshot?.status === 'connected';
   const text = !allowed ? 'Google Health sync is available to authorized beta testers.'
     : linked ? 'Google Health is connected. Imports appear as provisional activity.'
-    : snapshot.status === 'disconnected' ? 'Connect Google Health to import your wearable steps.'
+    : snapshot.status === 'disconnected' ? 'Connect Google Health to import your step totals.'
     : googleFeedback[snapshot.status] || googleFeedback.error;
   $('#stepStatus').textContent = text;
   $('#googleHealthMenu').hidden = $('#googleHealthSteps').hidden = !visible;

@@ -137,21 +137,26 @@ export function handler(config: Config, serverFetch = fetch) {
     });
     const lease = job.lease;
     let completed: Record<string,unknown>;
+    let stage = "credentials";
     try {
       if (typeof job.credential !== "string" || typeof job.start !== "string" || typeof job.end !== "string") {
         throw new Error("Invalid sync job");
       }
       const refresh = await unseal(config,credentialContext(member),job.credential);
+      stage = "token_refresh";
       const token = await exchange(config,serverFetch,{grant_type:"refresh_token",refresh_token:refresh});
       if (token.refresh && token.refresh !== refresh) {
+        stage = "credential_rotation";
         const rotation = await db("sync","rotate",member,{lease,credential:await seal(config,credentialContext(member),token.refresh)});
         if (rotation.status !== "ready") return reply(200,{status:rotation.status});
       }
+      stage = "step_rollup";
       const days = await rollup(serverFetch,token.access,job.start,job.end);
       completed = {status:days.length ? "synced" : "no_data",days};
     } catch (error) {
-      completed = error instanceof ProviderError
-        ? {status:error.state,retrySeconds:error.retrySeconds} : {status:"error"};
+      const provider = error instanceof ProviderError ? error : null;
+      completed = provider ? {status:provider.state,retrySeconds:provider.retrySeconds} : {status:"error"};
+      console.warn("Google Health sync failed",{stage,status:completed.status,httpStatus:provider?.httpStatus});
     }
     const result = await db("sync","complete",member,{lease,...completed});
     return reply(200,{status:result.status,retryAt:result.retryAt});

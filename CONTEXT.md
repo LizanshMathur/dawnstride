@@ -11,7 +11,7 @@ The root is the supplied sunrise and night homepage with its own 120-day simulat
 - Members start individual 120-day cycles on the server's IST date. The daily check-in window is 6:30–6:35 AM IST. Each distinct accepted photo day earns 50 lifetime XP. Personal cycles reconcile for seven full dates after Day 120.
 - A scheduled maintenance worker targets check-in photos aged at least 72 hours and exempts each member's ten latest available approved photos. Photo deletion preserves the review and XP history. The actual schedule requires operator setup after staging.
 - Permanent self-service deletion requires a fresh email OTP in the active session, an exact typed confirmation and a server-side job. The job blocks new writes, disconnects Google Health, removes files from both private buckets, then hard-deletes Auth and cascades the corresponding member records.
-- Google Health v4 imports steps for allowlisted testers after explicit consent and OAuth with PKCE. Activity is provisional and stored separately from the verified ledger. Claims, payments and advertising use stay disabled.
+- Google Health v4 imports steps for allowlisted testers after explicit consent and OAuth with PKCE. The `all-sources` rollup reconciles phone and wearable steps, synced app records and manually logged steps in the existing 30-minute IST buckets. Activity is provisional and stored separately from the verified ledger. Claims, payments and advertising use stay disabled. Sync error diagnostics contain only the stage, status and provider HTTP status when available.
 - Privacy and terms set no DawnStride-specific minimum age. Child-privacy safeguards and any required guardian consent remain prerequisites where applicable.
 
 ## Repository and hosting
@@ -21,3 +21,5 @@ The root is the supplied sunrise and night homepage with its own 120-day simulat
 ## Verification
 
 The 44-file build, nine Node checks including browser and PostgreSQL fixtures, and eight Deno tests passed locally. Chromium covered homepage and app interactions, mocked OTP and app reopening, and legacy links and Google Health return handling. Local Wrangler served the public and application routes, preserved OAuth query parameters and rejected private source and configuration paths. Physical Android and iPhone installation and live authenticated flows remain separate verification. See the [homepage release notes](docs/homepage-release.md) and [privacy release notes](docs/privacy-release.md).
+
+For the phone-step update, the 44-file build, nine Node checks, Edge Function type-check and nine Deno tests passed. The fixtures cover phone and wearable imports, reconciled overlap, empty responses, expired tokens, sanitized logs, and verified reward separation. Live verification with a phone-only Google Health account is pending the [manual release](docs/deployment.md#google-health-phone-step-update).

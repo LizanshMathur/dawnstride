@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {handler, loadConfig} from "../../supabase/functions/google-health/handler.ts";
-import {digest, ProviderError, randomSecret, rollup, scope, unseal} from "../../supabase/functions/google-health/google.ts";
+import {digest, ProviderError, randomSecret, rollup, scope, seal, unseal} from "../../supabase/functions/google-health/google.ts";
 
 const providerUrl = "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:rollUp";
 const first = "00000000-0000-4000-8000-000000000101";
@@ -39,7 +39,7 @@ Deno.test("Google rollUp contract, independent IST morning, night, midnight and 
     assert.equal(url,providerUrl);
     const body = JSON.parse(String(init?.body));
     assert.deepEqual(body.range,{startTime:"2028-01-30T18:30:00.000Z",endTime:"2028-02-01T18:30:00.000Z"});
-    assert.equal(body.dataSourceFamily,"users/me/dataSourceFamilies/google-wearables");
+    assert.equal(body.dataSourceFamily,"users/me/dataSourceFamilies/all-sources");
     assert.equal(body.windowSize,"1800s");
     if (++calls === 1) return Response.json({rollupDataPoints:periods.slice(0,7),nextPageToken:"second-page"});
     assert.equal(body.pageToken,"second-page");
@@ -64,6 +64,49 @@ Deno.test("API absence stays unknown and suspect rollups fail closed", async () 
   ]) await assert.rejects(rollup(async () => Response.json({rollupDataPoints:[row]}),"mock",start,end),ProviderError);
   await assert.rejects(rollup(async () => new Response(null,{status:429,headers:{"Retry-After":"120"}}),
     "mock",start,end), (e) => e instanceof ProviderError && e.state === "rate_limited" && e.retrySeconds === 120);
+});
+
+const syncRequest = () => new Request(callback.replace(/\/callback$/,""),{
+  method:"POST",headers:{Origin:origin,Authorization:"Bearer "+bearer},body:'{"action":"sync"}'
+});
+
+Deno.test("phone-only, wearable-only and overlapping Google Health steps sync as provisional daily totals", async () => {
+  const config = await loadConfig(name=>testConfiguration[name]);
+  const credential = await seal(config,"google-health-refresh:"+first,"refresh-fixture");
+  const morning = (count: string) => point("2028-01-31T01:00:00Z","2028-01-31T01:30:00Z",count);
+  const night = point("2028-01-31T17:30:00Z","2028-01-31T18:00:00Z","50");
+  const cases = [
+    {source:"phone only",points:[morning("200")],days:[{day:"2028-01-31",total:200,morning:200,night:null}]},
+    {source:"wearable only",points:[morning("250"),night],days:[{day:"2028-01-31",total:300,morning:250,night:50}]},
+    // Google returns 250 once for the overlapping bucket, plus a phone-only bucket.
+    {source:"overlap",points:[morning("250"),point("2028-01-31T01:30:00Z","2028-01-31T02:00:00Z","75"),night],
+      days:[{day:"2028-01-31",total:375,morning:325,night:50}]},
+    {source:"empty",points:[],days:[]}
+  ];
+  for (const {source,points,days} of cases) {
+    const status = days.length ? "synced" : "no_data";
+    let rollupCalls = 0;
+    const transport: typeof fetch = async (url, init) => {
+      const target = String(url);
+      if (target.endsWith("/auth/v1/user")) return Response.json({id:first});
+      if (target.endsWith("/rpc/dawnstride_google_sync")) {
+        const {p_action,p_member,p_input} = JSON.parse(String(init?.body));
+        assert.equal(p_member,first);
+        if (p_action === "begin") return Response.json({status:"ready",lease:"test-lease",credential,start,end});
+        assert.equal(p_action,"complete");
+        assert.deepEqual(p_input,{lease:"test-lease",status,days});
+        return Response.json({status});
+      }
+      if (target === "https://oauth2.googleapis.com/token") return Response.json({access_token:"access-fixture"});
+      assert.equal(target,providerUrl);
+      rollupCalls++;
+      const {dataSourceFamily} = JSON.parse(String(init?.body));
+      return Response.json({rollupDataPoints:dataSourceFamily === "users/me/dataSourceFamilies/all-sources" ? points : []});
+    };
+    const result = await handler(config,transport)(syncRequest());
+    assert.deepEqual(await result.json(),{status},source);
+    assert.equal(rollupCalls,1,source);
+  }
 });
 
 Deno.test("OAuth owner and tab proof, fixed callback, code confidentiality, PKCE and scoped Health identity", async () => {
@@ -155,12 +198,20 @@ Deno.test("OAuth owner and tab proof, fixed callback, code confidentiality, PKCE
   assert.equal(tokenCalls,1);
 });
 
-Deno.test("refresh errors give reconnect, unlinked account and API throttling without writing activity", async () => {
+Deno.test("expired OAuth tokens, unlinked accounts and API errors write no activity and log only safe diagnostics", async () => {
   const config = await loadConfig(name=>testConfiguration[name]);
-  const {seal} = await import("../../supabase/functions/google-health/google.ts");
   const credential = await seal(config,"google-health-refresh:"+first,"refresh-fixture");
-  for (const scenario of ["reconnect","unlinked","rate_limited","error"]) {
+  const scenarios = [
+    {state:"reconnect",stage:"token_refresh",httpStatus:400},
+    {state:"reconnect",stage:"step_rollup",httpStatus:401},
+    {state:"unlinked",stage:"step_rollup",httpStatus:400},
+    {state:"rate_limited",stage:"step_rollup",httpStatus:429},
+    {state:"error",stage:"step_rollup",httpStatus:500}
+  ];
+  for (const {state,stage,httpStatus} of scenarios) {
     const calls: string[] = [];
+    const warnings: unknown[][] = [];
+    const privateDetail = "mock token, member ID, and private step data";
     const transport: typeof fetch = async (url, init) => {
       const target = String(url);
       if (target.endsWith("/auth/v1/user")) return Response.json({id:first});
@@ -169,24 +220,36 @@ Deno.test("refresh errors give reconnect, unlinked account and API throttling wi
         assert.equal(p_member,first);
         calls.push(p_action);
         if (p_action === "begin") return Response.json({status:"ready",lease:"test-lease",credential,start,end});
-        assert.equal(p_input.status,scenario);
+        assert.equal(p_action,"complete");
+        assert.equal(p_input.status,state);
         assert.equal(p_input.lease,"test-lease");
         assert.equal(p_input.days,undefined);
         return Response.json({status:p_input.status});
       }
       if (target === "https://oauth2.googleapis.com/token") {
-        if (scenario === "reconnect") return Response.json({error:"invalid_grant"},{status:400});
+        const body = new URLSearchParams(String(init?.body));
+        assert.equal(body.get("grant_type"),"refresh_token");
+        assert.equal(body.get("refresh_token"),"refresh-fixture");
+        if (stage === "token_refresh") {
+          return Response.json({error:"invalid_grant",error_description:privateDetail},{status:httpStatus});
+        }
         return Response.json({access_token:"access-fixture"});
       }
       assert.equal(target,providerUrl);
-      if (scenario === "unlinked") return Response.json({error:{status:"FAILED_PRECONDITION",
-        details:[{reason:"ACCOUNT_NOT_LINKED"}]}},{status:400});
-      return new Response(null,{status:scenario === "rate_limited" ? 429 : 500});
+      assert.equal(new Headers(init?.headers).get("Authorization"),"Bearer access-fixture");
+      return Response.json({error:{message:privateDetail,details:[{
+        reason:state === "unlinked" ? "ACCOUNT_NOT_LINKED" : privateDetail
+      }]}},{status:httpStatus});
     };
-    const result = await handler(config,transport)(new Request("https://database.example.invalid/functions/v1/google-health",{
-      method:"POST",headers:{Origin:origin,Authorization:"Bearer "+bearer},body:'{"action":"sync"}'
-    }));
-    assert.deepEqual(await result.json(),{status:scenario});
+    const warn = console.warn;
+    console.warn = (...args: unknown[]) => warnings.push(args);
+    try {
+      const result = await handler(config,transport)(syncRequest());
+      assert.deepEqual(await result.json(),{status:state});
+    } finally {
+      console.warn = warn;
+    }
+    assert.deepEqual(warnings,[["Google Health sync failed",{stage,status:state,httpStatus}]]);
     assert.deepEqual(calls,["begin","complete"]);
   }
 });

@@ -2,6 +2,18 @@
 
 The [homepage release](homepage-release.md) is a static website release through the existing Cloudflare Git integration. Use its verification and rollback steps for homepage-only changes.
 
+## Google Health phone-step update
+
+Publish the updated dashboard consent and privacy policy before enabling the expanded import. Ask existing beta testers to reload the dashboard and review the disclosure before selecting **Agree and refresh steps**. The update uses the existing read-only OAuth scope, allowlist, callback, secrets and database schema. From the release checkout, deploy just the Edge Function with the current Supabase CLI.
+
+```bash
+supabase functions deploy google-health --remote=yfchkemqqepiiyqjgofv --no-verify-jwt --use-api
+```
+
+Verify with an allowlisted phone-only test account that has steps within a completed 30-minute IST bucket. Enable step sharing with Google Health through Android Health Connect or Apple Health as applicable, and pull down on the Today tab of the Google Health app to sync phone records. Then refresh in DawnStride and confirm the result is `synced`, provisional records appear in `dawnstride_private.google_daily_steps`, and verified reward totals and XP are unaffected. If the result is `no_data`, check that the phone records have reached the Google Health account connected to DawnStride. If the result is `reconnect`, use the dashboard to renew Google access. For errors, look for `Google Health sync failed` in the Edge Function logs and use the reported stage, status and provider HTTP status. [Google Health local datastore sync](https://developers.google.com/health/data-management/sync/local-datastores).
+
+## Initial setup or infrastructure changes
+
 The steps below cover a separate, approved deployment of the Supabase schema, privacy maintenance and Google Health configuration.
 
 ## 1. Check the target and migration history

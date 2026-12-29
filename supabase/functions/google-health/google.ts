@@ -17,7 +17,7 @@ export type Config = {
 };
 
 export class ProviderError extends Error {
-  constructor(public state: string, public retrySeconds = 60) {
+  constructor(public state: string, public retrySeconds = 60, public httpStatus?: number) {
     super(state);
   }
 }
@@ -84,14 +84,14 @@ async function providerJson(request: typeof fetch, url: string, options: Request
   if (!response.ok) {
     const reasons = Array.isArray(body?.error?.details)
       ? body.error.details.map((detail: {reason?:string} | null) => detail?.reason) : [];
-    if (reasons.includes("ACCOUNT_NOT_LINKED")) throw new ProviderError("unlinked");
+    if (reasons.includes("ACCOUNT_NOT_LINKED")) throw new ProviderError("unlinked",60,response.status);
     if (response.status === 429 || body?.error?.status === "RESOURCE_EXHAUSTED" ||
         reasons.includes("RATE_LIMIT_EXCEEDED") || reasons.includes("QUOTA_EXCEEDED")) {
-      throw new ProviderError("rate_limited",retryAfter(response.headers.get("retry-after")));
+      throw new ProviderError("rate_limited",retryAfter(response.headers.get("retry-after")),response.status);
     }
     if (response.status === 401 || body?.error === "invalid_grant" ||
-        reasons.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) throw new ProviderError("reconnect");
-    throw new ProviderError("error");
+        reasons.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT")) throw new ProviderError("reconnect",60,response.status);
+    throw new ProviderError("error",60,response.status);
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new ProviderError("error");
   return body;
@@ -149,7 +149,7 @@ export async function rollup(request: typeof fetch, access: string, start: strin
   for (;;) {
     const page = await providerJson(request,healthEndpoint+"/dataTypes/steps/dataPoints:rollUp",{
       method:"POST",headers,body:JSON.stringify({
-        range,windowSize:"1800s",pageSize:1440,dataSourceFamily:"users/me/dataSourceFamilies/google-wearables",
+        range,windowSize:"1800s",pageSize:1440,dataSourceFamily:"users/me/dataSourceFamilies/all-sources",
         ...(pageToken ? {pageToken} : {})
       })
     });
