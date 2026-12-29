@@ -14,7 +14,7 @@ Verify with an allowlisted phone-only test account that has steps within a compl
 
 ## Google Health window totals and step history
 
-1. Apply [`20261229102152_google_step_history.sql`](../supabase/migrations/20261229102152_google_step_history.sql) in staging, then in the existing production project `yfchkemqqepiiyqjgofv`. Apply only this file to an up-to-date installation. For a project managed through the SQL Editor, run the full file there as one transaction. For CLI-managed migrations, use `supabase db push --dry-run --remote=yfchkemqqepiiyqjgofv` and proceed with `supabase db push --remote=yfchkemqqepiiyqjgofv` only when the dry run lists this migration alone. [Supabase migration deployment](https://supabase.com/docs/guides/deployment/database-migrations).
+1. Production project `yfchkemqqepiiyqjgofv` already has all three function definitions from [`20261229102152_google_step_history.sql`](../supabase/migrations/20261229102152_google_step_history.sql). Follow the [migration reconciliation](MIGRATION_STATUS.md) for the pending ledger entry. For a separate staging project, verify its schema and apply this file if the step-history definitions are absent.
 2. Publish the dashboard update. The migration works with the current `google-health` Edge Function. If the previous phone-step Edge release is still pending, follow the [phone-step deployment instructions](#google-health-phone-step-update).
 3. With an allowlisted account, confirm that today's total, morning and night steps, and the provisional cycle sum match the imported dates. Open **Activity** to check the latest 30 imported dates and confirm that missing window values display as a dash. Refresh the same completed interval twice and confirm that totals stay consistent when Google's data is unchanged. Check that verified qualifying steps, XP and reward status still follow the verified ledger. Disconnect the test account and confirm its imported history disappears.
 
@@ -24,7 +24,7 @@ The steps below cover a separate, approved deployment of the Supabase schema, pr
 
 ## 1. Check the target and migration history
 
-Record the currently deployed website and Edge Function version, verify your target project, and take an authorized backup. Compare the database schema and recorded migration history. If earlier SQL was applied through the SQL Editor and is already present, leave it in place. Do not run a blanket `supabase db push` or rewrite remote history to account for the move into `supabase/migrations/`.
+Record the currently deployed website and Edge Function version, verify your target project, and take an authorized backup. Compare the database schema and recorded migration history. For the existing production project, follow the reviewed [migration reconciliation](MIGRATION_STATUS.md) to align the ledger before using the CLI to deploy future migrations.
 
 For a disposable staging project without DawnStride schema, create the private `dawnstride-check-ins` bucket with a 3 MB JPEG limit, configure Supabase email OTP and its SMTP provider, then apply the missing migrations in this order.
 
@@ -33,9 +33,10 @@ For a disposable staging project without DawnStride schema, create the private `
 3. [20261222080857_google_health.sql](../supabase/migrations/20261222080857_google_health.sql)
 4. [20261222094000_privacy_controls.sql](../supabase/migrations/20261222094000_privacy_controls.sql)
 5. [20261222100641_privacy_deletion_safety.sql](../supabase/migrations/20261222100641_privacy_deletion_safety.sql)
-6. [20261229102152_google_step_history.sql](../supabase/migrations/20261229102152_google_step_history.sql)
+6. [20261222102233_privacy_maintenance_extensions.sql](../supabase/migrations/20261222102233_privacy_maintenance_extensions.sql)
+7. [20261229102152_google_step_history.sql](../supabase/migrations/20261229102152_google_step_history.sql)
 
-The first four files preserve their original versions and contents. In an existing environment, apply only verified missing migrations with the approved workflow. Keep `dawnstride_private` out of the Data API exposed schemas. Confirm both DawnStride buckets are private and review any additional Storage buckets or object versioning before enabling self-service deletion.
+In an existing environment, apply only verified missing migrations with the approved workflow. Keep `dawnstride_private` out of the Data API exposed schemas. Confirm both DawnStride buckets are private and review any additional Storage buckets or object versioning before enabling self-service deletion.
 
 ## 2. Configure Google Health and maintenance credentials
 
