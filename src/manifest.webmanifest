@@ -3,7 +3,7 @@
   "name": "DawnStride",
   "short_name": "DawnStride",
   "description": "The five-minute morning check-in and the 120-day DawnStride challenge.",
-  "start_url": "./",
+  "start_url": "/dashboard",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f6f7ed",

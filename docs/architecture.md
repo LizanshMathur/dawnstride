@@ -6,15 +6,16 @@
 ├── .env.example, .gitignore
 ├── build.sh, wrangler.jsonc
 ├── src/
-│   ├── pages/                   index, dashboard, privacy and terms
+│   ├── pages/                   index (homepage), app, dashboard, privacy and terms
 │   ├── js/
 │   │   ├── core/                application state, dashboard model and rendering
 │   │   ├── features/            check-in, member session, challenge, profile, Google Health, privacy
-│   │   └── ui/                  track motion, interactions and public-page controls
-│   ├── css/                    shared dashboard, public page and legal styles
+│   │   └── ui/                  track motion, app preview, homepage and shared install controls
+│   ├── css/                    homepage, shared dashboard, app preview and legal styles
 │   ├── assets/
 │   │   ├── icons/              DawnStride mark and install icon
-│   │   └── images/             illustrated landscape
+│   │   ├── images/             illustrated dashboard landscape
+│   │   └── homepage/           supplied artwork, fonts, QR, animation bundle and licenses
 │   └── manifest.webmanifest
 ├── supabase/
 │   ├── config.toml
@@ -31,9 +32,9 @@
 
 ## Browser and hosting
 
-The browser uses small deferred scripts. The public page loads the core renderer, motion and state before preview controls. Its sign-in handlers initialize after the Supabase client loads. The dashboard loads Supabase and shared check-in utilities, then the renderer, motion and state. Challenge, profile, Google Health and privacy controls load before the member session starts applying server snapshots. Both routes share the landscape, animation and theme code.
+The root homepage loads its supplied artwork, fonts and journey replay with local assets. It links to the guest app for sign-in and shares the install prompt handler and stored theme preference with the app. Its replay and reward preview operate entirely in the browser. The guest app loads the core renderer, motion and state before preview controls. Its sign-in handlers initialize after the Supabase client loads. The dashboard loads Supabase and shared check-in utilities, then the renderer, motion and state. Challenge, profile, Google Health and privacy controls load before the member session starts applying server snapshots. The guest app and member dashboard share the landscape and renderer.
 
-`build.sh` copies explicitly named source files into `public/` by basename. Source reorganization keeps browser assets at their established URLs, including `/dashboard.html`, `/check-in.js`, `/dashboard.css`, `/valley.png` and `/manifest.webmanifest`. Wrangler's existing HTML routing behavior serves `/dashboard` and the new `/privacy` and `/terms` routes. The manifest still uses root-relative install scope and start URLs via `./`. Cloudflare uses `bash build.sh` and `npx wrangler deploy`.
+`build.sh` copies explicitly named source files into `public/` by basename. Wrangler serves `/app`, `/dashboard`, `/privacy` and `/terms` using its existing HTML routing. The root forwards legacy application fragments to `/app` with the query intact. Marketing rewards use `/#gift-cards`. The manifest retains its root identity and scope and opens `/dashboard`. Old standalone shortcuts pointing at the root also go to the dashboard. The Edge Function still returns through `/dashboard.html` with the Google Health status in the query. Cloudflare uses `bash build.sh` and `npx wrangler deploy`.
 
 ## Backend
 

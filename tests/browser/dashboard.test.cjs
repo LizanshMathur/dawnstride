@@ -8,7 +8,10 @@ const {test} = require('node:test');
 const root = join(__dirname,'..','..');
 const fromDeps = createRequire(join(process.env.DAWNSTRIDE_TEST_DEPS || root, 'package.json'));
 const {chromium} = fromDeps('playwright-core');
-const types = {html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',webmanifest:'application/manifest+json'};
+const types = {
+  html:'text/html',js:'application/javascript',css:'text/css',png:'image/png',
+  webmanifest:'application/manifest+json',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2'
+};
 const fixture = {
   date:'2028-01-31', time:'2028-01-31T01:00:00.000Z', start:'2028-01-31',
   windowOpen:true, status:null, cycle:null, profile:null, lastPath:null,
@@ -164,7 +167,8 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
   const server = createServer(async (request,response) => {
     try {
       const path = new URL(request.url,'http://localhost').pathname;
-      const file = path==='/' ? 'index.html' : ['/privacy','/terms'].includes(path)?path.slice(1)+'.html':path.slice(1);
+      const file = path==='/' ? 'index.html' :
+        ['/privacy','/terms','/app','/dashboard'].includes(path)?path.slice(1)+'.html':path.slice(1);
       if(!/^[a-z0-9.-]+$/i.test(file)) throw new Error('Invalid asset path');
       const data = await readFile(join(root,'public',file));
       response.writeHead(200,{'Content-Type':types[file.split('.').at(-1)]});
@@ -253,7 +257,114 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
       assert.equal(snapshot.streak,day+(day===1?' day':' days'));
       assert.deepEqual(snapshot.labels,['Preview streak','Preview XP','Preview milestones']);
     };
-    await page.goto(origin);
+    await t.test('public homepage keeps its replay, install guide and rewards independent of member data', async () => {
+      const desktop = await browser.newContext({viewport:{width:1440,height:900}});
+      const desktopPage = await desktop.newPage();
+      const homepageErrors = [];
+      const externalRequests = [];
+      desktopPage.on('pageerror', error=>homepageErrors.push(error.message));
+      await desktop.route('**/*',route=>{
+        if(route.request().url().startsWith(origin+'/')) return route.continue();
+        externalRequests.push(route.request().url());
+        return route.abort();
+      });
+      try {
+        await desktopPage.goto(origin);
+        await desktopPage.locator('#splash').waitFor({state:'visible'});
+        await desktopPage.locator('#splash').waitFor({state:'hidden'});
+        assert.match(await desktopPage.locator('h1').innerText(), /Own your\s+mornings/);
+        assert.equal(await desktopPage.locator('#gift-cards').evaluate(
+          section=>getComputedStyle(section).gridTemplateColumns.split(' ').length
+        ),2);
+        assert.ok(await desktopPage.evaluate(async ()=>{
+          await document.fonts.ready;
+          return document.fonts.check('500 16px Manrope') &&
+            document.fonts.check('italic 500 16px News') &&
+            document.documentElement.scrollWidth <= innerWidth;
+        }));
+        await desktopPage.locator('.hero [data-tour]').click();
+        await desktopPage.waitForFunction(()=>Number(document.querySelector('#day').textContent)>0);
+        await desktopPage.locator('#pause').click();
+        assert.match(await desktopPage.locator('#xp').innerText(), /preview XP/);
+        await desktopPage.keyboard.press('Escape');
+        await desktopPage.locator('#journey').waitFor({state:'hidden'});
+        assert.ok(await desktopPage.locator('.hero [data-tour]').evaluate(button=>button===document.activeElement));
+        assert.deepEqual(homepageErrors,[]);
+        assert.deepEqual(externalRequests,[]);
+      } finally {
+        await desktop.close();
+      }
+      await page.goto(origin);
+      await noOverflow();
+      await view('#splash','hidden');
+      await button('#theme');
+      await view('html.night');
+      await page.reload();
+      await view('html.night');
+      await noOverflow();
+      await button('#theme');
+      await view('html.night','hidden');
+      await button('#hamb');
+      await button('#menu a[href="#gift-cards"]');
+      await page.waitForURL('**/#gift-cards');
+      assert.match(await page.locator('#gift-cards').evaluate(
+        section=>getComputedStyle(section).gridTemplateColumns
+      ),/^\d+(\.\d+)?px$/);
+      const migration = await readFile(join(root,'supabase/migrations/20261221135705_personal_challenges.sql'),'utf8');
+      const schedule = migration.split('insert into dawnstride_private.milestones values')[1].split(';')[0];
+      for (const [,day,steps,photos,kind] of schedule.matchAll(/\(1, (\d+), (\d+), (\d+), '(\w+)'\)/g)) {
+        await button('#'+kind+' [data-day="'+day+'"]');
+        assert.equal(await page.locator('#steps').innerText(), Number(steps).toLocaleString('en-IN'));
+        assert.equal(await page.locator('#photos').innerText(), photos);
+      }
+      assert.equal(await page.locator('.reward-row [data-day]').count(),11);
+      await button('.hero [data-tour]');
+      await text('#pause',/^Resume$/);
+      await button('#days button:last-child');
+      await text('#xp',/^6,000 preview XP$/);
+      await page.keyboard.press('Escape');
+      await button('.hero [data-tour]');
+      await text('#xp',/^500 preview XP$/);
+      await page.keyboard.press('Escape');
+      await button('.hero [data-install]');
+      await view('#ios');
+      await text('#ios',/Open as Web App/);
+      await button('#platforms button:last-child');
+      await text('#android',/Add to Home screen/);
+      await view('#install-app','hidden');
+      await page.evaluate(()=>{
+        const event = new Event('beforeinstallprompt',{cancelable:true});
+        event.prompt=()=>{window.installInvoked=true};
+        window.dispatchEvent(event);
+        if(!event.defaultPrevented) throw new Error('Native prompt was not deferred');
+      });
+      assert.equal(await page.evaluate(()=>window.installInvoked),undefined);
+      await button('#install-app');
+      assert.equal(await page.evaluate(()=>window.installInvoked),true);
+      await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+      await text('#install-status',/added to your Home Screen/);
+      assert.deepEqual(rpcCalls,[]);
+      await page.keyboard.press('Escape');
+      await button('header .signin');
+      await page.waitForURL('**/app#daily');
+      await view('#login[open]');
+    });
+    await t.test('legacy root links forward the query and keep each application destination', async () => {
+      for (const [anchor,selector] of [
+        ['daily','#login[open]'],['download','#install[open]'],['check-in','#guide[open]'],
+        ['dashboard','#trackXP'],['activity','#activity'],['rewards','#rewards']
+      ]) {
+        const suffix='?from=bookmark#'+anchor;
+        await page.goto(origin+'/'+suffix);
+        await page.waitForURL(origin+'/app'+suffix);
+        await view(selector);
+      }
+    });
+    const manifest = await (await page.request.get(origin+'/manifest.webmanifest')).json();
+    await page.goto(origin+manifest.start_url);
+    await page.waitForURL('**/app#daily');
+    await view('#login[open]');
+    await page.goto(origin+'/app');
     for(const path of ['/privacy','/terms']){
       const legal = await page.request.get(origin+path);
       assert.equal(legal.status(),200);
@@ -325,7 +436,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await button('#request-code button');
     await page.locator('#member-code').fill('123456');
     await button('#verify-code [type=submit]');
-    await page.waitForURL('**/dashboard.html');
+    await page.waitForURL('**/dashboard');
     await text('#trackXP',/^0 XP$/);
     await text('#day',/^Day 0$/);
     await view('#startCycle');
@@ -339,6 +450,20 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await button('#contents .actions button');
     await text('#day',/^Day 1$/);
     await text('#nextTitle',/9 Feb 2028/);
+    await t.test('installed launch and the old iOS shortcut reopen an authenticated dashboard',async()=>{
+      await page.goto(origin+manifest.start_url);
+      await text('#day',/^Day 1$/);
+      const shortcut = await context.newPage();
+      try {
+        await shortcut.exposeFunction('mockRpc',dispatch);
+        await shortcut.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+        await shortcut.goto(origin+'/?from=old-shortcut');
+        await shortcut.waitForURL('**/dashboard?from=old-shortcut');
+        await shortcut.waitForFunction(()=>document.querySelector('#day').textContent==='Day 1');
+      } finally {
+        await shortcut.close();
+      }
+    });
     await page.clock.setFixedTime(new Date('2041-08-19T06:00:00Z'));
     await page.reload();
     await text('#day',/^Day 1$/);
@@ -499,16 +624,17 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     await button('#close');
     await button('#profile');
     await button('#signOut');
-    await page.waitForURL('**/index.html#daily');
+    await page.waitForURL('**/app#daily');
     await view('#login[open]');
     await text('#trackXP',/1,200 XP/);
     await page.evaluate(() => {
       localStorage.setItem('mock-session','true');
       sessionStorage.setItem('dawnstride-google-health-proof','mock-tab-proof');
     });
-    await page.goto(origin+'/dashboard.html?google_health=return');
+    await page.goto(origin+'/dashboard.html?google_health=return&source=legacy');
     await view('#googleHealthDialog[open]');
     await text('#googleHealthFeedback',/Google Health connected/);
+    assert.equal(new URL(page.url()).search,'?source=legacy');
     await button('#refreshGoogleHealth');
     await text('#googleHealthFeedback',/step data refreshed/);
     await text('#googleHealthLastSync',/Last successful sync/);
@@ -546,7 +672,7 @@ test('guest and signed-in dashboard, OTP, photo workflow, profile and connection
     deletionStatus='deleted';
     await page.locator('#deleteConfirmation').fill('DELETE');
     await button('#deleteAccount');
-    await page.waitForURL('**/index.html#daily');
+    await page.waitForURL('**/app#daily');
     await view('#login[open]');
     assert.deepEqual(errors,[]);
   } finally {

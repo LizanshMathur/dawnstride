@@ -277,7 +277,7 @@ function openReward(day){
 $('#settings').onclick=()=>{
   setMenu(false);
   if(tour)stopTour();
-  showModal('Settings','<p>India · 6:30–6:35 AM IST</p><p>Each accepted morning adds 50 XP. Miss a day and your streak restarts. Your lifetime XP and past reward history stay with you.</p>','<span class="badge green">'+icon('settings')+'</span>',[['Switch to '+(document.documentElement.classList.contains('dark')?'light':'dark')+' mode',()=>{$('#theme').click();dialog.close()}],['Install guide',()=>location.href='index.html#download']]);
+  showModal('Settings','<p>India · 6:30–6:35 AM IST</p><p>Each accepted morning adds 50 XP. Miss a day and your streak restarts. Your lifetime XP and past reward history stay with you.</p>','<span class="badge green">'+icon('settings')+'</span>',[['Switch to '+(document.documentElement.classList.contains('dark')?'light':'dark')+' mode',()=>{$('#theme').click();dialog.close()}],['Install guide',()=>location.href='/app#download']]);
 };
 $$('.stat').forEach(button=>button.onclick=()=>{
   if(tour)stopTour();

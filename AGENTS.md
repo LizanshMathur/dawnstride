@@ -13,18 +13,19 @@ Read CONTEXT.md and the current files for the requested change. Check the branch
 
 ## Preserve the approved experience
 
-- The first view at the website root shows the illustrated mountain track, dots, animated runner with two alternating legs, gift markers, visible XP and day/night switch. Use the same components before and after sign-in.
+- The website root is the illustrated sunrise and night homepage. Keep its journey, reward preview, photo guide, founder section, FAQ, installation guide and sign-in entry points.
+- The guest app at `/app` and the member dashboard at `/dashboard` share the illustrated mountain track, dots, two-legged runner, gift markers, visible XP and theme preference. Preserve old root app anchors, dashboard URLs and OAuth return parameters.
 - Keep sign-in and six-digit verification visually consistent with that landscape. Keep the shoe-based photo example inside the guide. Do not restore the old shoe landing page.
 - Keep the preview clearly labeled. Sample calendar entries, XP and tour progress belong only in the browser preview. Never send them to the database.
 - Keep touch, keyboard and reduced-motion support. Keep sign-in, status and install guidance accessible on narrow phones.
-- Reuse app.js, dashboard.css, motion.js and state.js. When editing their DOM dependencies, check both index.html and dashboard.html. Keep script order and selectors in sync.
+- Reuse app.js, dashboard.css, motion.js and state.js. When editing their DOM dependencies, check both app.html and dashboard.html. Keep script order and selectors in sync. The homepage replay runs independently of Supabase.
 
 ## Work safely
 
 - Preserve the existing Supabase project, email OTP, persistent sessions, sign-out, private storage, row-level security, and server-controlled IST check-in window.
 - Keep privileged credentials out of client code. Only a public client key belongs there. Use the existing policy and RPC contract. Do not re-run the initial migration for a frontend change.
 - Use the server's IST dates and versioned reward definitions for personal 120-day cycles. End Day 120 at IST midnight and preserve the seven-day reconciliation period, private history and lifetime totals.
-- Keep DawnStride a PWA. Use the restricted Google Health beta integration for provisional wearable steps. The browser sends no step totals and receives no Google credentials.
+- Keep the PWA identity and scope at the origin root and use `/dashboard` as the start URL. Keep manual iOS and Android install guidance. Use the restricted Google Health beta integration for provisional wearable steps. The browser sends no step totals and receives no Google credentials.
 - Keep progress tables and privileged handlers in the unexposed `dawnstride_private` schema. Keep Google Health imports separate from the verified ledger. Keep gift-card claims and payments disabled.
 - Require the beta allowlist, PKCE, one-time expiring state, and the initiating session's tab proof for Google OAuth. Disconnect removes local imports and credentials. Keep health data out of advertising and financial rewards.
 - Keep display names rendered as text and avatars in owner-only storage. Strip image metadata by re-encoding and clean up replaced objects after a successful profile update.

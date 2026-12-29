@@ -1,6 +1,8 @@
 # Deployment
 
-This branch is for review. The steps below are for an approved staging or production rollout. Keep the production branch and live settings unchanged until approval.
+The [homepage release](homepage-release.md) is a static website release through the existing Cloudflare Git integration. Use its verification and rollback steps for homepage-only changes.
+
+The steps below cover a separate, approved deployment of the Supabase schema, privacy maintenance and Google Health configuration.
 
 ## 1. Check the target and migration history
 

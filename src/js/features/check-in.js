@@ -27,7 +27,7 @@ function startSignIn(){
   }
   function showSignedIn(){
     if(!location.hash || location.hash==='#daily' || !codeVerify.hidden){
-      location.replace('dashboard.html');
+      location.replace('/dashboard' + location.search);
       return;
     }
     codeRequest.hidden=codeVerify.hidden=true;

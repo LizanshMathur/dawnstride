@@ -1,35 +1,5 @@
 'use strict';
 
-const installButton = document.querySelector('#install-app');
-const installStatus = document.querySelector('#install-status');
-let installPrompt;
-
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  installPrompt = event;
-  installButton.hidden = false;
-});
-
-installButton.addEventListener('click', async () => {
-  if (!installPrompt) return;
-
-  const prompt = installPrompt;
-  installPrompt = undefined;
-  installButton.hidden = true;
-
-  try {
-    await prompt.prompt();
-  } catch {
-    installStatus.textContent = 'Use your browser menu to add DawnStride to your Home Screen.';
-  }
-});
-
-window.addEventListener('appinstalled', () => {
-  installPrompt = undefined;
-  installButton.hidden = true;
-  installStatus.textContent = 'DawnStride was added to your Home Screen.';
-});
-
 const camera = document.querySelector('#demo-camera');
 const cameraCaption = document.querySelector('#camera-caption');
 const shoeToggle = document.querySelector('#shoe-toggle');
@@ -90,7 +60,7 @@ function presentSheet(key){
   setMenu(false);
   document.querySelectorAll('dialog[open]').forEach(el=>{if(el!==target)el.close()});
   if(target.open)return;
-  if(key==='daily'&&!memberLink.hidden){location.replace('dashboard.html');return}
+  if(key==='daily'&&!memberLink.hidden){location.replace('/dashboard'+location.search);return}
   target.showModal();
   if(key==='daily'&&matchMedia('(pointer:fine)').matches){
     $('#login form:not([hidden]) input')?.focus();
@@ -113,7 +83,7 @@ for(const [key,sheet] of Object.entries(sheets)){
   });
   sheet.addEventListener('close',()=>{
     if(location.hash==='#'+key)history.replaceState(null,'',location.pathname+location.search);
-    if(!memberLink.hidden&&!document.querySelector('dialog[open]'))location.replace('dashboard.html');
+    if(!memberLink.hidden&&!document.querySelector('dialog[open]'))location.replace('/dashboard'+location.search);
   });
 }
 function openLinkedSheet(){
@@ -128,8 +98,8 @@ window.addEventListener('hashchange',openLinkedSheet);
 new MutationObserver(()=>{
   $('#returnMember').hidden=memberLink.hidden;
   if(!memberLink.hidden&&!sheets.download.open){
-    const dest=['#activity','#rewards'].includes(location.hash)?location.hash:'';
-    location.replace('dashboard.html'+dest);
+    const section=['#activity','#rewards'].includes(location.hash)?location.hash:'';
+    location.replace('/dashboard'+location.search+section);
   }
 }).observe(memberLink,{attributes:true,attributeFilter:['hidden']});
 const verifyForm=$('#verify-code');

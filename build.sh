@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 # Source paths are grouped by responsibility. Public URLs use their basenames.
 sources=(
   src/pages/index.html
+  src/pages/app.html
   src/pages/dashboard.html
   src/pages/privacy.html
   src/pages/terms.html
@@ -19,13 +20,35 @@ sources=(
   src/js/features/privacy.js
   src/js/ui/motion.js
   src/js/ui/site.js
+  src/js/ui/install.js
+  src/js/ui/morning.js
   src/css/dashboard.css
   src/css/styles.css
   src/css/legal.css
+  src/css/morning.css
   src/manifest.webmanifest
   src/assets/icons/dawnstride-app-512.png
   src/assets/icons/dawnstride-mark.png
   src/assets/images/valley.png
+  src/assets/homepage/app.png
+  src/assets/homepage/day.webp
+  src/assets/homepage/door.webp
+  src/assets/homepage/dusk.webp
+  src/assets/homepage/mobile-night.webp
+  src/assets/homepage/mobile.webp
+  src/assets/homepage/morning.webp
+  src/assets/homepage/night.webp
+  src/assets/homepage/shoe.webp
+  src/assets/homepage/spot-0.webp
+  src/assets/homepage/spot-1.webp
+  src/assets/homepage/spot-2.webp
+  src/assets/homepage/phone.svg
+  src/assets/homepage/gsap.min.js
+  src/assets/homepage/lucide-LICENSE.txt
+  src/assets/homepage/manrope-LICENSE.txt
+  src/assets/homepage/manrope.woff2
+  src/assets/homepage/newsreader-LICENSE.txt
+  src/assets/homepage/newsreader.woff2
 )
 
 fail() {

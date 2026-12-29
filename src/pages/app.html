@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DawnStride — 120-day challenge</title>
+<meta name="theme-color" content="#f7f8f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="dawnstride-mark.png">
+<link rel="apple-touch-icon" href="dawnstride-mark.png">
+<meta name="description" content="Build a 120-day outdoor streak with morning photo check-ins. Explore the running track, milestones and daily XP.">
+<link rel="stylesheet" href="dashboard.css?v=5">
+<link rel="stylesheet" href="styles.css?v=4">
+<link rel="preload" href="valley.png" as="image">
+<script defer src="app.js?v=2"></script>
+<script defer src="motion.js?v=2"></script>
+<script defer src="state.js?v=4"></script>
+<script defer src="install.js"></script>
+<script defer src="site.js?v=5"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+<script defer src="check-in.js?v=5"></script>
+</head>
+<body class="guest">
+<noscript>Enable JavaScript to explore the track and sign in to DawnStride.</noscript>
+<header>
+ <div class="wrap bar">
+  <a class="brand" href="#dashboard" aria-label="DawnStride home"><span class="logo"><i data-icon="run"></i></span>DawnStride</a>
+  <nav aria-label="Main navigation"><span id="navPill" aria-hidden="true"></span>
+   <a href="#dashboard"><i data-icon="home"></i>Dashboard</a>
+   <a href="#activity"><i data-icon="activity"></i>Activity</a>
+   <a href="#rewards"><i data-icon="gift"></i>Rewards</a>
+  </nav>
+  <div class="tools"><button id="theme" class="themeSwitch" aria-label="Switch to dark mode"></button><button class="round" id="profile" aria-expanded="false" aria-controls="account" aria-label="DawnStride menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+   </button>
+   <aside class="panel" id="account" hidden>
+     <strong>DawnStride</strong><p>120-day challenge</p>
+     <a class="nav-app" href="#daily">Sign in</a>
+     <button id="settings"><i data-icon="camera"></i>How to check in</button>
+     <button id="myCards"><i data-icon="gift"></i>Reward milestones</button>
+     <button id="installGuide"><i data-icon="home"></i>Install the app</button>
+   </aside></div>
+ </div>
+</header>
+<main class="wrap">
+ <section id="dashboard">
+  <div class="welcome">
+   <div><h1><span id="hello">Good morning!</span> <i class="sun" data-icon="sun"></i></h1>
+   <p class="subline"><span class="sample">Preview</span><span class="date"></span></p><p>A 120-day walking and morning photo challenge. Track your personal steps, check-ins and XP.</p></div>
+   <button class="primary" id="checkin"><i data-icon="camera"></i> Sign in to check in</button>
+  </div>
+  <section class="scene loading" aria-busy="true" aria-label="Animated challenge track">
+    <div id="skeleton" aria-hidden="true"></div>
+    <div class="pan" tabindex="0" aria-label="Journey milestones, scroll horizontally to see all days">
+      <div class="landscape">
+        <canvas id="course" aria-hidden="true"></canvas>
+        <div id="stations"></div>
+        <div id="runner" aria-hidden="true"><div class="you">You</div><canvas id="athlete" width="240" height="260"></canvas></div>
+      </div>
+    </div>
+    <div class="caption">
+      <div class="eyebrow"><i data-icon="flag"></i>120-day challenge</div>
+      <div class="dayLine">
+        <h2 id="day">Day 0</h2>
+        <span class="trackXP"><i data-icon="bolt"></i><span id="trackXP"></span></span>
+      </div>
+      <div id="target"></div>
+    </div>
+    <button id="play" class="glass"></button>
+    <div class="scrollhint">Swipe to explore</div>
+  </section>
+  <div class="stats">
+   <button class="stat panel" data-detail="streak"><span class="badge fire"><i data-icon="fire"></i></span><span class="details"><span data-preview-label="Preview streak">Sample streak</span><strong id="streak"></strong></span><span class="trend" id="trend1"></span></button>
+   <button class="stat panel" data-detail="xp"><span class="badge zap"><i data-icon="bolt"></i></span><span class="details"><span data-preview-label="Preview XP">Sample XP</span><strong id="xp"></strong></span><span class="trend" id="trend2"></span></button>
+   <button class="stat panel" data-detail="cards"><span class="badge green"><i data-icon="gift"></i></span><span class="details"><span data-preview-label="Preview milestones">Gift milestones</span><strong id="gifts"></strong></span><span id="miniCards"></span></button>
+  </div>
+  <div class="row">
+    <section class="panel week">
+     <div class="head"><h3>Weekly activity</h3><a href="#activity">View calendar</a></div>
+     <div id="weekdays"></div>
+    </section>
+    <section class="panel upcoming">
+     <div class="head"><h3 id="clockTitle">Next check-in</h3><i data-icon="clock"></i></div>
+     <strong id="timer"></strong><p>Daily from 6:30 to 6:35 AM IST</p>
+    </section>
+  </div>
+ </section>
+ <section id="activity" hidden>
+  <div class="welcome"><div><h1>Activity</h1><p class="sample">Preview</p><p id="activityXP"></p></div></div>
+  <section class="panel month">
+    <div class="head"><button id="prev" class="round" aria-label="Previous month"><i data-icon="prev"></i></button><h3 id="monthTitle"></h3><button id="next" class="round" aria-label="Next month"><i data-icon="next"></i></button></div>
+    <div id="dates"></div>
+    <div class="legend"><span><i data-icon="check"></i> Accepted</span><span><i class="amber"></i> Pending</span><span><i class="rose"></i> Declined</span><span>Outline · Today</span></div>
+  </section>
+ </section>
+ <section id="rewards" hidden>
+  <div class="welcome"><div><h1>Rewards</h1><p class="sample">Preview</p><p id="rewardSummary"></p></div><button class="primary" id="tour"><i data-icon="play"></i>Play journey</button></div>
+  <div class="panel rewardTools">
+   <div class="liquid" id="liquid" role="progressbar" aria-label="Challenge progress" aria-valuemin="0" aria-valuemax="120"><span></span></div>
+   <div class="rewardLegend"><strong id="remaining"></strong><p>Tap a card or swipe left to preview it.</p></div>
+   <div id="find"><input type="search" id="filter" placeholder="Day or reward" aria-label="Filter by day or reward"><button class="round" id="expand" aria-label="Search rewards" aria-expanded="false"><i data-icon="search"></i></button></div>
+  </div>
+  <div id="shelf"></div>
+  <p class="note" id="empty" hidden>No matching rewards. Try “30” or “final”.</p>
+  <p class="note">Illustrative rewards. Your own milestones depend on your start date, qualifying steps and approved photo days.</p>
+ </section>
+ <footer class="legalFooter">
+  <button id="guideLink"><i data-icon="camera"></i> How to check in</button>
+  <button id="downloadLink"><i data-icon="home"></i> Install app</button>
+  <a href="/privacy">Privacy policy</a><a href="/terms">Terms</a>
+ </footer>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+ <button id="close" class="round" aria-label="Close"><i data-icon="close"></i></button>
+ <div id="contents"></div>
+ <div id="photoPanel" hidden></div>
+</dialog>
+<dialog class="sheet" id="login" aria-labelledby="loginTitle">
+ <div class="vista"><span class="logo"><i data-icon="run"></i></span></div>
+ <button class="round dismiss" aria-label="Close sign-in"><i data-icon="close"></i></button>
+ <div class="sheetBody">
+  <h2 id="loginTitle">Sign in to DawnStride</h2>
+  <p id="loginIntro">See your own streak, XP and milestones.</p>
+  <p>By signing in, you agree to the <a href="/terms">Terms</a> and can review our <a href="/privacy">Privacy policy</a>.</p>
+  <form id="request-code" hidden>
+   <label for="member-email">Email address</label>
+   <input id="member-email" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+   <button class="primary" type="submit">Send sign-in code</button>
+  </form>
+  <form id="verify-code" hidden>
+   <label for="member-code">Six-digit code</label>
+   <input id="member-code" placeholder="000000" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+   <button class="primary" type="submit">Sign in</button>
+   <button class="plain" type="button" id="change-email">Change email or resend</button>
+  </form>
+  <a class="primary" id="member-panel" href="dashboard.html" hidden>Open my dashboard</a>
+  <p id="check-in-status" role="status">Connecting…</p>
+
+ </div>
+</dialog>
+<dialog class="sheet" id="guide" aria-labelledby="guideTitle">
+ <button class="round dismiss" aria-label="Close photo guide"><i data-icon="close"></i></button>
+ <div class="sheetBody">
+  <h2 id="guideTitle">Morning check-in</h2>
+  <p>From <strong>6:30 to 6:35 AM IST</strong>, take a photo with your running shoes and a tree or garden grass in the frame. Hold to submit before 6:35. Each approved morning earns 50 XP.</p>
+      <div class="demo">
+        <div class="demo-controls">
+          <span class="demo-tag">Photo example</span>
+          <h3>Pick a background</h3>
+          <p>A tree canopy, the base of a tree, or a garden floor covered in grass all count.</p>
+          <fieldset class="scene-options">
+            <legend class="sr-only">Example background</legend>
+            <label><input type="radio" name="scene" value="canopy" checked><span>Tree canopy</span></label>
+            <label><input type="radio" name="scene" value="trunk"><span>Tree base</span></label>
+            <label><input type="radio" name="scene" value="grass"><span>Garden grass</span></label>
+          </fieldset>
+          <label class="shoe-switch"><input type="checkbox" id="shoe-toggle" checked> Running shoes visible</label>
+   <button type="button" class="primary" id="try-check-in">Check this example</button>
+          <p class="demo-feedback" id="demo-feedback" role="status"></p>
+        </div>
+        <div class="demo-camera" id="demo-camera" data-scene="canopy" aria-hidden="true">
+          <div class="camera-grid"></div>
+          <div class="camera-clock">◷ &nbsp; 6:32 AM</div>
+          <div class="camera-tree"><i></i><i></i><i></i></div>
+          <div class="camera-grass"></div>
+          <div class="camera-shoe">👟</div>
+          <span class="camera-caption" id="camera-caption">Tree canopy</span>
+        </div>
+      </div>
+
+  <details><summary>What if I miss a day?</summary><p>Your streak restarts. Your XP and earned milestones stay with you.</p></details>
+  <details><summary>What will membership cost?</summary><p>The beta is free. Paid plans and gift-card values have not been decided.</p></details>
+  <button class="primary" id="guideSignIn">Sign in to check in</button>
+ </div>
+</dialog>
+<dialog class="sheet" id="install" aria-labelledby="installTitle">
+ <div class="vista"><span class="logo"><i data-icon="run"></i></span></div>
+ <button class="round dismiss" aria-label="Close installation guide"><i data-icon="close"></i></button>
+ <div class="sheetBody">
+  <h2 id="installTitle">Install DawnStride</h2>
+  <p>Add the app to your Home Screen.</p>
+  <h3>iPhone</h3><p>Open this page in Safari. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if offered, then tap <strong>Add</strong>.</p>
+  <h3>Android</h3><p>Open this page in Chrome. Tap <strong>⋮</strong>, then <strong>Add to Home screen</strong> and <strong>Install</strong> if offered.</p>
+  <button type="button" class="primary" id="install-app" hidden>Install DawnStride</button>
+  <p id="install-status" role="status"></p>
+  <a href="dashboard.html" id="returnMember" class="primary" hidden>Back to dashboard</a>
+ </div>
+</dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+</body></html>

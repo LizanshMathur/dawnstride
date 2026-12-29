@@ -1,10 +1,10 @@
 # DawnStride project context
 
-The privacy update is prepared on `feature/privacy-controls`, based on GitHub main at `6aa57f1` with Google Health already integrated. The privacy controls, production migrations and scheduled maintenance have not been deployed.
+The premium homepage release is tracked in [homepage release notes](docs/homepage-release.md). The privacy and Google Health code is already in Git history on main. The homepage release does not require reapplying migrations, replacing the Edge Function or changing maintenance scheduling. Consult the privacy runbook for those separate operational checks.
 
 ## Approved experience
 
-The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) and checked-in landscape guide the design. The root preview and authenticated dashboard use the same panoramic track, two-legged runner, dots, gift art, theme switch, XP and interaction code. Smaller gifts join the main markers on the track. The public Day 24 example and journey replay are illustrative. Guests can explore Activity, Rewards, the installation guide and shoe-based photo guide before signing in. Play Journey labels simulated XP, streak and milestones in both views, awards 50 preview XP per simulated day, and restores the underlying display when stopped or completed. Preview progress is never sent to Supabase.
+The root is the supplied sunrise and night homepage with its own 120-day simulation, photo guide, version 1 reward preview, founder section and install guide. The wordmark and artwork are the supplied design. The guest app at `/app` and member dashboard at `/dashboard` share the panoramic track, two-legged runner, dots, gifts and XP renderer. The interfaces share the saved theme. The guest Day 24 example and all journey replays are illustrative. The app replay increments 50 preview XP per simulated day and restores the underlying display when stopped or completed. The homepage replay runs independently of the app.
 
 ## Current rules
 
@@ -16,8 +16,8 @@ The [dashboard prototype](https://dawnstride-track.sandy-bow-0910.chatgpt.site) 
 
 ## Repository and hosting
 
-[Architecture](docs/architecture.md) documents the new source locations. Build with `bash build.sh` and serve the flat `public/` output with Cloudflare Workers. Browser paths, PWA scope, Google callback and Storage buckets are preserved. Original SQL migrations and the archive migration were moved unchanged. The deletion safety migration is additive. The [deployment guide](docs/deployment.md) lists the order and avoids modifying remote migration history.
+[Architecture](docs/architecture.md) documents the source locations. Build with `bash build.sh` and serve the flat `public/` output with Cloudflare Workers. The PWA keeps the root identity and scope and launches at `/dashboard`. Old standalone root launches also go to the dashboard. Legacy root application anchors forward to `/app` with their query parameters. The site keeps the existing Google Health callback and Storage contracts.
 
 ## Verification
 
-The 21-asset build, six Node tests, including both journey regressions, and eight Deno tests passed locally. PostgreSQL and Chromium covered challenge behavior, Google Health, retention, ownership, OTP, retry and deletion. Local Wrangler served the legal routes and legacy dashboard URLs, preserved OAuth return parameters, and rejected private source and configuration paths. Live Supabase, scheduled Cron execution, installed-PWA OAuth and actual provider deletion remain staging checks. See the [privacy release notes](docs/privacy-release.md) for remaining risks.
+The 44-file build, nine Node checks including browser and PostgreSQL fixtures, and eight Deno tests passed locally. Chromium covered homepage and app interactions, mocked OTP and app reopening, and legacy links and Google Health return handling. Local Wrangler served the public and application routes, preserved OAuth query parameters and rejected private source and configuration paths. Physical Android and iPhone installation and live authenticated flows remain separate verification. See the [homepage release notes](docs/homepage-release.md) and [privacy release notes](docs/privacy-release.md).

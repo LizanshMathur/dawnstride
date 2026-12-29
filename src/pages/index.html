@@ -1,189 +1,513 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DawnStride — 120-day challenge</title>
-<meta name="theme-color" content="#f7f8f2">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="dawnstride-mark.png">
-<link rel="apple-touch-icon" href="dawnstride-mark.png">
-<meta name="description" content="Build a 120-day outdoor streak with morning photo check-ins. Explore the running track, milestones and daily XP.">
-<link rel="stylesheet" href="dashboard.css?v=5">
-<link rel="stylesheet" href="styles.css?v=4">
-<link rel="preload" href="valley.png" as="image">
-<script defer src="app.js?v=2"></script>
-<script defer src="motion.js?v=2"></script>
-<script defer src="state.js?v=3"></script>
-<script defer src="site.js?v=4"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
-<script defer src="check-in.js?v=4"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#092e2b">
+<title>DawnStride — Own your mornings</title>
+<meta name="description" content="A 120-day walking challenge. Get outside at 6:30 AM IST, take one photo and watch your streak grow.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app.png">
+<link rel="apple-touch-icon" href="/dawnstride-mark.png">
+<link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+(() => {
+  const {hash, search} = location;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (new URLSearchParams(search).has('google_health') || standalone) {
+    location.replace('/dashboard' + search + hash);
+    return;
+  }
+  if (['#daily', '#download', '#check-in', '#dashboard', '#activity', '#rewards'].includes(hash)) {
+    location.replace('/app' + search + hash);
+    return;
+  }
+  try {
+    if (localStorage.getItem('dawnstride-theme') === 'dark') document.documentElement.classList.add('night');
+    if (!hash && !sessionStorage.getItem('dawnstride-home-seen')) {
+      document.documentElement.classList.add('first');
+      sessionStorage.setItem('dawnstride-home-seen', '1');
+    }
+  } catch {}
+})();
+</script>
+<link href="/morning.css" rel="stylesheet">
+<script src="/gsap.min.js" defer></script>
+<script src="/install.js" defer></script>
+<script src="/morning.js" defer></script>
 </head>
-<body class="guest">
-<noscript>Enable JavaScript to explore the track and sign in to DawnStride.</noscript>
-<header>
- <div class="wrap bar">
-  <a class="brand" href="#dashboard" aria-label="DawnStride home"><span class="logo"><i data-icon="run"></i></span>DawnStride</a>
-  <nav aria-label="Main navigation"><span id="navPill" aria-hidden="true"></span>
-   <a href="#dashboard"><i data-icon="home"></i>Dashboard</a>
-   <a href="#activity"><i data-icon="activity"></i>Activity</a>
-   <a href="#rewards"><i data-icon="gift"></i>Rewards</a>
-  </nav>
-  <div class="tools"><button id="theme" class="themeSwitch" aria-label="Switch to dark mode"></button><button class="round" id="profile" aria-expanded="false" aria-controls="account" aria-label="DawnStride menu">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-   </button>
-   <aside class="panel" id="account" hidden>
-     <strong>DawnStride</strong><p>120-day challenge</p>
-     <a class="nav-app" href="#daily">Sign in</a>
-     <button id="settings"><i data-icon="camera"></i>How to check in</button>
-     <button id="myCards"><i data-icon="gift"></i>Reward milestones</button>
-     <button id="installGuide"><i data-icon="home"></i>Install the app</button>
-   </aside></div>
- </div>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="crest" viewBox="0 0 48 40"><g fill="currentColor"><path d="M5 24a19 19 0 0 1 38 0c-9-4-15-4-21-2S11 25 5 24Z"/><path d="M1 28q9 2 22-2t24 2q-11-2-22 2T1 28Zm6 6q7 1 17-2t18 1q-6-.6-16 3T7 34Z"/></g></symbol>
+</defs></svg>
+<div id="splash" aria-hidden="true"><span><svg><use href="#crest"/></svg></span></div>
+<a class="skip" href="#how">Skip to how it works</a>
+<main>
+<section class="hero" id="top" aria-label="DawnStride">
+<div class="land" aria-hidden="true"></div>
+<header class="wrap">
+<a class="brand" href="#top"><svg aria-hidden="true"><use href="#crest"/></svg>DawnStride</a>
+<nav aria-label="Primary"><a href="#how">How it works</a><a href="#guide">Photo guide</a><a href="#gift-cards">Rewards</a><a href="#story">Our story</a><a href="#faq">FAQ</a></nav>
+<div class="controls"><button id="theme" role="switch" aria-checked="false" aria-label="Night mode"><span><svg aria-hidden="true"
+  class="lucide lucide-sun"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="4" />
+  <path d="M12 2v2" />
+  <path d="M12 20v2" />
+  <path d="m4.93 4.93 1.41 1.41" />
+  <path d="m17.66 17.66 1.41 1.41" />
+  <path d="M2 12h2" />
+  <path d="M20 12h2" />
+  <path d="m6.34 17.66-1.41 1.41" />
+  <path d="m19.07 4.93-1.41 1.41" />
+</svg>
+</span><span><svg aria-hidden="true"
+  class="lucide lucide-moon"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+</svg>
+</span></button>
+<a class="signin" href="/app#daily">Sign in</a>
+<button id="hamb" aria-label="Open navigation" aria-haspopup="dialog"><svg aria-hidden="true"
+  class="lucide lucide-menu"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M4 5h16" />
+  <path d="M4 12h16" />
+  <path d="M4 19h16" />
+</svg>
+</button></div>
 </header>
-<main class="wrap">
- <section id="dashboard">
-  <div class="welcome">
-   <div><h1><span id="hello">Good morning!</span> <i class="sun" data-icon="sun"></i></h1>
-   <p class="subline"><span class="sample">Preview</span><span class="date"></span></p><p>A 120-day walking and morning photo challenge. Track your personal steps, check-ins and XP.</p></div>
-   <button class="primary" id="checkin"><i data-icon="camera"></i> Sign in to check in</button>
+<div class="hero-copy wrap">
+<div class="kicker"><svg aria-hidden="true"
+  class="lucide lucide-sunrise"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 3v6" />
+  <path d="M16 17a4 4 0 0 0-8 0" />
+  <path d="m19.07 9.93-1.41 1.41" />
+  <path d="M2 17h2" />
+  <path d="M20 17h2" />
+  <path d="M22 21H2" />
+  <path d="m4.93 9.93 1.41 1.41" />
+  <path d="m9 6 3-3 3 3" />
+</svg>
+ 120-day walking challenge</div>
+<h1>Own your<br><em>mornings.</em></h1>
+<p>Step outside at 6:30 AM IST. Take one photo, earn&nbsp;XP and build a streak, one morning at a time.</p>
+<div class="actions"><button class="pill" data-install><svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+ Install app</button><button class="play" data-tour><span><svg aria-hidden="true"
+  class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg>
+</span>Play journey</button></div>
+</div>
+<div class="hero-base wrap"><a href="#gift-cards" class="peek"><svg aria-hidden="true"
+  class="lucide lucide-gift"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 7v14" />
+  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+  <rect x="3" y="7" width="18" height="4" rx="1" />
+</svg>
+Preview gift cards</a><button id="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>Sound off</span></button></div>
+</section>
+<section class="wrap ritual pad" id="how">
+<div class="reveal"><h2>A simple <em>morning ritual.</em></h2></div>
+<div class="steps">
+<article class="reveal"><img loading="lazy" src="/spot-0.webp" alt=""><h3>Step outside</h3><p>Lace up and head outdoors by 6:30 AM IST. Walk at your own pace or go for a run.</p></article>
+<article class="reveal"><img loading="lazy" src="/spot-1.webp" alt=""><h3>Take one photo</h3><p>Show your shoes and some greenery. Hold to submit before 6:35 AM IST.</p></article>
+<article class="reveal"><img loading="lazy" src="/spot-2.webp" alt=""><h3>Watch your streak grow</h3><p>Each approved morning earns 50 XP. Follow your progress from Day 1 to Day 120.</p></article>
+</div></section>
+<section id="guide" class="wrap guide reveal">
+<div class="proof"><img src="/shoe.webp" alt="Both running shoes on a path beside green grass, seen from above." loading="lazy"><div class="corners"></div><span><svg aria-hidden="true"
+  class="lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg>
+ Example check-in</span></div>
+<div class="guide-copy"><h2>One shot. <br><em>Five minutes.</em></h2>
+<ul><li><svg aria-hidden="true"
+  class="lucide lucide-clock-3"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 6v6h4" />
+</svg>
+<div><h3>6:30 to 6:35 AM IST</h3><p>Open Daily check-in and take a fresh photo with the in-app camera.</p></div></li>
+<li><svg aria-hidden="true"
+  class="lucide lucide-scan-line"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <path d="M7 12h10" />
+</svg>
+<div><h3>Shoes and greenery</h3><p>Fit your running shoes and grass, a tree trunk or its canopy in the same frame.</p></div></li>
+<li><svg aria-hidden="true"
+  class="lucide lucide-fingerprint"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+  <path d="M2 12a10 10 0 0 1 18-6" />
+  <path d="M2 16h.01" />
+  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+</svg>
+<div><h3>Hold to submit</h3><p>Check the preview and finish uploading before 6:35. Your XP appears after approval.</p></div></li></ul>
+</div></section>
+<section id="gift-cards" class="wrap pad" aria-labelledby="r-title">
+  <div class="reward-intro reveal">
+    <h2 id="r-title">The gift cards<br><em>along the way.</em></h2>
+    <p>Preview four major gift cards and six smaller ones on your way to the Day 120 medal.</p>
+    <p class="beta-note"><svg aria-hidden="true"
+  class="lucide lucide-lock-keyhole"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="16" r="1" />
+  <rect x="3" y="10" width="18" height="12" rx="2" />
+  <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+</svg>
+ Gift card claims are closed during beta.</p>
   </div>
-  <section class="scene loading" aria-busy="true" aria-label="Animated challenge track">
-    <div id="skeleton" aria-hidden="true"></div>
-    <div class="pan" tabindex="0" aria-label="Journey milestones, scroll horizontally to see all days">
-      <div class="landscape">
-        <canvas id="course" aria-hidden="true"></canvas>
-        <div id="stations"></div>
-        <div id="runner" aria-hidden="true"><div class="you">You</div><canvas id="athlete" width="240" height="260"></canvas></div>
-      </div>
+  <div class="reward-art reveal" aria-hidden="true">
+    <div id="gift-face" data-art="sun">
+      <span class="brand"><svg><use href="#crest"/></svg>DawnStride</span>
+      <span class="foil"><svg aria-hidden="true"
+  class="lucide lucide-gift"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 7v14" />
+  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+  <rect x="3" y="7" width="18" height="4" rx="1" />
+</svg>
+<svg aria-hidden="true"
+  class="lucide lucide-medal"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
+  <path d="M11 12 5.12 2.2" />
+  <path d="m13 12 5.88-9.8" />
+  <path d="M8 7h8" />
+  <circle cx="12" cy="17" r="5" />
+  <path d="M12 18v-2h-.5" />
+</svg>
+</span>
+      <div><strong id="card-name">Gift card</strong><small id="card-day">Day 10</small></div>
     </div>
-    <div class="caption">
-      <div class="eyebrow"><i data-icon="flag"></i>120-day challenge</div>
-      <div class="dayLine">
-        <h2 id="day">Day 0</h2>
-        <span class="trackXP"><i data-icon="bolt"></i><span id="trackXP"></span></span>
-      </div>
-      <div id="target"></div>
-    </div>
-    <button id="play" class="glass"></button>
-    <div class="scrollhint">Swipe to explore</div>
-  </section>
-  <div class="stats">
-   <button class="stat panel" data-detail="streak"><span class="badge fire"><i data-icon="fire"></i></span><span class="details"><span data-preview-label="Preview streak">Sample streak</span><strong id="streak"></strong></span><span class="trend" id="trend1"></span></button>
-   <button class="stat panel" data-detail="xp"><span class="badge zap"><i data-icon="bolt"></i></span><span class="details"><span data-preview-label="Preview XP">Sample XP</span><strong id="xp"></strong></span><span class="trend" id="trend2"></span></button>
-   <button class="stat panel" data-detail="cards"><span class="badge green"><i data-icon="gift"></i></span><span class="details"><span data-preview-label="Preview milestones">Gift milestones</span><strong id="gifts"></strong></span><span id="miniCards"></span></button>
   </div>
-  <div class="row">
-    <section class="panel week">
-     <div class="head"><h3>Weekly activity</h3><a href="#activity">View calendar</a></div>
-     <div id="weekdays"></div>
-    </section>
-    <section class="panel upcoming">
-     <div class="head"><h3 id="clockTitle">Next check-in</h3><i data-icon="clock"></i></div>
-     <strong id="timer"></strong><p>Daily from 6:30 to 6:35 AM IST</p>
-    </section>
+  <div class="reward-dates reveal">
+    <div class="reward-row"><strong>Major cards</strong><div id="major"></div></div>
+    <div class="reward-row"><strong>Small cards</strong><div id="small"></div></div>
+    <div class="reward-row"><strong>Final medal</strong><div id="final"></div></div>
   </div>
- </section>
- <section id="activity" hidden>
-  <div class="welcome"><div><h1>Activity</h1><p class="sample">Preview</p><p id="activityXP"></p></div></div>
-  <section class="panel month">
-    <div class="head"><button id="prev" class="round" aria-label="Previous month"><i data-icon="prev"></i></button><h3 id="monthTitle"></h3><button id="next" class="round" aria-label="Next month"><i data-icon="next"></i></button></div>
-    <div id="dates"></div>
-    <div class="legend"><span><i data-icon="check"></i> Accepted</span><span><i class="amber"></i> Pending</span><span><i class="rose"></i> Declined</span><span>Outline · Today</span></div>
-  </section>
- </section>
- <section id="rewards" hidden>
-  <div class="welcome"><div><h1>Rewards</h1><p class="sample">Preview</p><p id="rewardSummary"></p></div><button class="primary" id="tour"><i data-icon="play"></i>Play journey</button></div>
-  <div class="panel rewardTools">
-   <div class="liquid" id="liquid" role="progressbar" aria-label="Challenge progress" aria-valuemin="0" aria-valuemax="120"><span></span></div>
-   <div class="rewardLegend"><strong id="remaining"></strong><p>Tap a card or swipe left to preview it.</p></div>
-   <div id="find"><input type="search" id="filter" placeholder="Day or reward" aria-label="Filter by day or reward"><button class="round" id="expand" aria-label="Search rewards" aria-expanded="false"><i data-icon="search"></i></button></div>
+  <div class="requirements reveal" aria-live="polite" aria-atomic="true">
+    <h3 id="card-title">Day 10 · Major gift card</h3>
+    <div class="targets"><div><b id="photos">10</b> approved photo days</div><div><b id="steps">1,00,000</b> verified steps</div></div>
   </div>
-  <div id="shelf"></div>
-  <p class="note" id="empty" hidden>No matching rewards. Try “30” or “final”.</p>
-  <p class="note">Illustrative rewards. Your own milestones depend on your start date, qualifying steps and approved photo days.</p>
- </section>
- <footer class="legalFooter">
-  <button id="guideLink"><i data-icon="camera"></i> How to check in</button>
-  <button id="downloadLink"><i data-icon="home"></i> Install app</button>
-  <a href="/privacy">Privacy policy</a><a href="/terms">Terms</a>
- </footer>
+  <p class="r-fine">Targets are cumulative within your own 120-day cycle. Verified steps come from the 6:30–8:00 AM and 11:00 PM–midnight IST windows. Google Health beta steps don’t count toward rewards.</p>
+</section>
+<section class="wrap story pad" id="story"><div class="reveal"><h2>Why <em>DawnStride?</em></h2>
+<p>Lizansh Mathur founded DawnStride to make it easier to build a morning walking habit. Put on your shoes, find a patch of green and take a photo.</p>
+<p>Do it again tomorrow. Soon you’ll have a record of all the mornings you showed up for yourself.</p>
+<div class="by"><strong>Lizansh Mathur</strong><span>Founder, DawnStride</span></div></div>
+<img class="reveal" loading="lazy" src="/door.webp" alt="Running shoes by an open door at sunrise."></section>
+<section id="faq" class="wrap faq pad">
+<div class="reveal"><h2>Before you <br><em>head out.</em></h2></div>
+<div class="answers reveal">
+<details><summary>Do I need to run?</summary><p>Walking counts. Your morning check-in is based on the photo you submit, so you can set your own pace.</p></details>
+<details><summary>What if I miss a morning?</summary><p>A missed day breaks your streak. The XP you’ve already earned stays with you. Check in again the next morning to start a new streak.</p></details>
+<details><summary>How do milestones work?</summary><p>Your own start date sets the calendar. Reach the milestone day and meet both targets for your cycle. If you’re short on the milestone day, you can catch up through Day 120. Late sync and photo review for that cycle stay open for seven more days. <a href="#gift-cards">Explore the gift cards</a>. Claims are closed during beta.</p></details>
+<details><summary>Can I sync my steps?</summary><p>Google Health sync is optional and available to invited testers. The walking windows are 6:30–8:00 AM and 11:00 PM–midnight IST. Synced steps are for your own progress and don’t determine rewards.</p></details>
+<details><summary>Who can see my photos?</summary><p>Your check-ins are private. An authorised reviewer checks your photo before awarding XP. Read the <a href="/privacy">privacy policy</a> for storage and deletion details.</p></details>
+<details><summary>Can I use DawnStride without installing it?</summary><p>Yes. <a href="/app#daily">Sign in from your browser</a> with an email code. Adding DawnStride to your home screen gives you a shortcut for tomorrow morning.</p></details>
+</div></section>
+<section class="closing"><div class="wrap reveal"><h2>See you at <em>6:30.</em></h2><p>Put DawnStride on your home screen tonight.</p><button class="pill" data-install><svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+ Install app</button></div></section>
 </main>
-<dialog id="dialog" aria-labelledby="dialogTitle">
- <button id="close" class="round" aria-label="Close"><i data-icon="close"></i></button>
- <div id="contents"></div>
- <div id="photoPanel" hidden></div>
+<footer><div class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#crest"/></svg>DawnStride</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a><small>© 2026 DawnStride</small></div></footer>
+<dialog id="menu" aria-label="Navigation"><button class="x" aria-label="Close navigation"><svg aria-hidden="true"
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+</button><nav aria-label="Mobile"></nav><button class="pill" data-install><svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+ Install app</button></dialog>
+<dialog id="install" aria-labelledby="install-title">
+<button class="x" aria-label="Close install guide"><svg aria-hidden="true"
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+</button>
+<img src="/app.png" class="app" alt="">
+<h2 id="install-title">Install <em>DawnStride.</em></h2>
+<div id="platforms" role="group" aria-label="Select your phone"><button aria-pressed="true">iPhone</button><button aria-pressed="false">Android</button></div>
+<div class="install-body">
+<div class="qr"><img src="/phone.svg" alt="QR code to open the live DawnStride install guide"><p>Scan to open on your phone</p></div>
+<div><ol id="ios"><li>Open <strong>dawnstride.in</strong> in Safari.</li><li>Tap <strong>Share</strong> <svg aria-hidden="true"
+  class="lucide lucide-share"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 2v13" />
+  <path d="m16 6-4-4-4 4" />
+  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+</svg>
+ and choose <strong>Add to Home Screen</strong>. Depending on your tab layout, <strong>Share</strong> may be in the page menu.</li><li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li></ol>
+<ol id="android" hidden><li>Open <strong>dawnstride.in</strong> in Chrome.</li><li>Tap the <strong>menu</strong> <svg aria-hidden="true"
+  class="lucide lucide-ellipsis-vertical"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="12" cy="5" r="1" />
+  <circle cx="12" cy="19" r="1" />
+</svg>
+ and choose <strong>Add to Home screen</strong>.</li><li>Select <strong>Install</strong> or create a shortcut, then confirm.</li></ol></div></div>
+<button type="button" class="pill" id="install-app" hidden>Install DawnStride</button>
+<p id="install-status" role="status"></p>
+<a class="start" href="/app#daily">Sign in to DawnStride</a>
 </dialog>
-<dialog class="sheet" id="login" aria-labelledby="loginTitle">
- <div class="vista"><span class="logo"><i data-icon="run"></i></span></div>
- <button class="round dismiss" aria-label="Close sign-in"><i data-icon="close"></i></button>
- <div class="sheetBody">
-  <h2 id="loginTitle">Sign in to DawnStride</h2>
-  <p id="loginIntro">See your own streak, XP and milestones.</p>
-  <p>By signing in, you agree to the <a href="/terms">Terms</a> and can review our <a href="/privacy">Privacy policy</a>.</p>
-  <form id="request-code" hidden>
-   <label for="member-email">Email address</label>
-   <input id="member-email" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
-   <button class="primary" type="submit">Send sign-in code</button>
-  </form>
-  <form id="verify-code" hidden>
-   <label for="member-code">Six-digit code</label>
-   <input id="member-code" placeholder="000000" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-   <button class="primary" type="submit">Sign in</button>
-   <button class="plain" type="button" id="change-email">Change email or resend</button>
-  </form>
-  <a class="primary" id="member-panel" href="dashboard.html" hidden>Open my dashboard</a>
-  <p id="check-in-status" role="status">Connecting…</p>
-
- </div>
-</dialog>
-<dialog class="sheet" id="guide" aria-labelledby="guideTitle">
- <button class="round dismiss" aria-label="Close photo guide"><i data-icon="close"></i></button>
- <div class="sheetBody">
-  <h2 id="guideTitle">Morning check-in</h2>
-  <p>From <strong>6:30 to 6:35 AM IST</strong>, take a photo with your running shoes and a tree or garden grass in the frame. Hold to submit before 6:35. Each approved morning earns 50 XP.</p>
-      <div class="demo">
-        <div class="demo-controls">
-          <span class="demo-tag">Photo example</span>
-          <h3>Pick a background</h3>
-          <p>A tree canopy, the base of a tree, or a garden floor covered in grass all count.</p>
-          <fieldset class="scene-options">
-            <legend class="sr-only">Example background</legend>
-            <label><input type="radio" name="scene" value="canopy" checked><span>Tree canopy</span></label>
-            <label><input type="radio" name="scene" value="trunk"><span>Tree base</span></label>
-            <label><input type="radio" name="scene" value="grass"><span>Garden grass</span></label>
-          </fieldset>
-          <label class="shoe-switch"><input type="checkbox" id="shoe-toggle" checked> Running shoes visible</label>
-   <button type="button" class="primary" id="try-check-in">Check this example</button>
-          <p class="demo-feedback" id="demo-feedback" role="status"></p>
-        </div>
-        <div class="demo-camera" id="demo-camera" data-scene="canopy" aria-hidden="true">
-          <div class="camera-grid"></div>
-          <div class="camera-clock">◷ &nbsp; 6:32 AM</div>
-          <div class="camera-tree"><i></i><i></i><i></i></div>
-          <div class="camera-grass"></div>
-          <div class="camera-shoe">👟</div>
-          <span class="camera-caption" id="camera-caption">Tree canopy</span>
-        </div>
-      </div>
-
-  <details><summary>What if I miss a day?</summary><p>Your streak restarts. Your XP and earned milestones stay with you.</p></details>
-  <details><summary>What will membership cost?</summary><p>The beta is free. Paid plans and gift-card values have not been decided.</p></details>
-  <button class="primary" id="guideSignIn">Sign in to check in</button>
- </div>
-</dialog>
-<dialog class="sheet" id="install" aria-labelledby="installTitle">
- <div class="vista"><span class="logo"><i data-icon="run"></i></span></div>
- <button class="round dismiss" aria-label="Close installation guide"><i data-icon="close"></i></button>
- <div class="sheetBody">
-  <h2 id="installTitle">Install DawnStride</h2>
-  <p>Add the app to your Home Screen.</p>
-  <h3>iPhone</h3><p>Open this page in Safari. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if offered, then tap <strong>Add</strong>.</p>
-  <h3>Android</h3><p>Open this page in Chrome. Tap <strong>⋮</strong>, then <strong>Add to Home screen</strong> and <strong>Install</strong> if offered.</p>
-  <button type="button" class="primary" id="install-app" hidden>Install DawnStride</button>
-  <p id="install-status" role="status"></p>
-  <a href="dashboard.html" id="returnMember" class="primary" hidden>Back to dashboard</a>
- </div>
-</dialog>
-<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="journey" aria-labelledby="j-title"><button class="x" aria-label="Close journey"><svg aria-hidden="true"
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+</button>
+<div class="journey-scene"><div class="kicker" id="j-title">Journey preview</div>
+<h2>Day <span id="day">0</span> <em>of 120</em></h2><div id="xp">0 preview XP</div>
+<svg viewBox="0 0 600 160" id="track" aria-hidden="true">
+<path id="route" d="M28 123 C110 124 146 52 248 87 S405 151 565 55" stroke="#fff7d9" stroke-dasharray="1 9" stroke-width="5" stroke-linecap="round" fill="none"/>
+<path id="covered" pathLength="120" stroke="#ffc068" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g id="markers"></g><g id="runner" stroke-linecap="round" stroke-linejoin="round">
+<g id="stride"><circle cx="4" cy="-33" r="4.6" fill="#fff1d3"/><path d="M0 -16L3 -25" stroke="#ff883f" stroke-width="9"/>
+<path d="M-10 -18L-6 -25 2 -24 9 -19 15 -25" stroke="#ffd7a2" stroke-width="3.7" fill="none"/>
+<path id="leg1" stroke="#ffd09a" stroke-width="4.5" fill="none"/><path id="leg2" stroke="#fff9e9" stroke-width="4.5" fill="none"/></g></g></svg>
+</div><div class="journey-body"><div id="days" aria-label="Preview milestones"></div><div class="replay-reward"><svg aria-hidden="true"
+  class="lucide lucide-gift"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 7v14" />
+  <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+  <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+  <rect x="3" y="7" width="18" height="4" rx="1" />
+</svg>
+<strong id="card-status">First gift card on Day 10</strong></div><p>Preview only. Each approved morning earns 50 XP. <a href="#gift-cards" id="see-rewards">See gift card requirements</a>. Claims are closed during beta.</p><div class="actions"><button id="pause" class="pill">Pause</button><a class="start" href="/app#daily">Start challenge</a></div></div></dialog>
 </body></html>

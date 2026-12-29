@@ -238,7 +238,7 @@ function leave(){
   document.body.classList.add('waiting');
   $('#boot').hidden=false;
   $('#loadingMessage').textContent='Returning to sign-in…';
-  location.replace('index.html#daily');
+  location.replace('/app#daily');
 }
 async function logout(){
   if(!client){leave();return}

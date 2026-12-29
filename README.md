@@ -1,6 +1,8 @@
 # DawnStride
 
-DawnStride is a PWA for a personal 120-day walking and morning photo challenge. Cloudflare Workers serves [dawnstride.in](https://dawnstride.in). Supabase handles sign-in, challenge data, private photos and optional Google Health imports. Sample progress on the public page stays in the browser.
+DawnStride is a PWA for a personal 120-day walking and morning photo challenge. Cloudflare Workers serves [dawnstride.in](https://dawnstride.in). Supabase handles sign-in, challenge data, private photos and optional Google Health imports.
+
+The public homepage at `/` has an illustrated journey preview, gift-card milestones and phone installation guidance. Sign in at `/app#daily` with a six-digit email code, then start or continue your challenge at `/dashboard`. The installed PWA opens `/dashboard`. Both the homepage and app simulations keep preview progress in the browser. Existing root app links and `/dashboard.html` remain usable.
 
 ## Local development
 
@@ -29,5 +31,6 @@ Set `DAWNSTRIDE_CHROME` to the path to a compatible Chromium browser if Chrome i
 
 - [Architecture and source tree](docs/architecture.md)
 - [Staging and production procedure](docs/deployment.md)
+- [Homepage release, verification and rollback](docs/homepage-release.md)
 - [Privacy release and verification limits](docs/privacy-release.md)
 - [Changelog](docs/changelog.md)
