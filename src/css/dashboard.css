@@ -333,6 +333,11 @@ nav a{z-index:1}
 #stepArc{stroke:var(--accent);stroke-dasharray:0 100;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .7s ease}
 #startCycle{margin-top:12px}
 #stepSource,#stepStatus{font-size:.88rem;overflow-wrap:anywhere}
+.stepHistory{margin-top:16px}
+.stepHistory p{margin:8px 0;color:var(--muted);font-size:.88rem}
+.stepHistory table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+.stepHistory th,.stepHistory td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+.stepHistory th:first-child{width:28%;text-align:left}
 #rewardCycleLabel{display:flex;gap:10px;align-items:center;margin:14px 0;color:var(--muted)}
 #rewardCycle,#profileForm input{background:var(--surface,var(--light));color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
 #dashboard h1{overflow-wrap:anywhere}

@@ -12,6 +12,12 @@ supabase functions deploy google-health --remote=yfchkemqqepiiyqjgofv --no-verif
 
 Verify with an allowlisted phone-only test account that has steps within a completed 30-minute IST bucket. Enable step sharing with Google Health through Android Health Connect or Apple Health as applicable, and pull down on the Today tab of the Google Health app to sync phone records. Then refresh in DawnStride and confirm the result is `synced`, provisional records appear in `dawnstride_private.google_daily_steps`, and verified reward totals and XP are unaffected. If the result is `no_data`, check that the phone records have reached the Google Health account connected to DawnStride. If the result is `reconnect`, use the dashboard to renew Google access. For errors, look for `Google Health sync failed` in the Edge Function logs and use the reported stage, status and provider HTTP status. [Google Health local datastore sync](https://developers.google.com/health/data-management/sync/local-datastores).
 
+## Google Health window totals and step history
+
+1. Apply [`20261229102152_google_step_history.sql`](../supabase/migrations/20261229102152_google_step_history.sql) in staging, then in the existing production project `yfchkemqqepiiyqjgofv`. Apply only this file to an up-to-date installation. For a project managed through the SQL Editor, run the full file there as one transaction. For CLI-managed migrations, use `supabase db push --dry-run --remote=yfchkemqqepiiyqjgofv` and proceed with `supabase db push --remote=yfchkemqqepiiyqjgofv` only when the dry run lists this migration alone. [Supabase migration deployment](https://supabase.com/docs/guides/deployment/database-migrations).
+2. Publish the dashboard update. The migration works with the current `google-health` Edge Function. If the previous phone-step Edge release is still pending, follow the [phone-step deployment instructions](#google-health-phone-step-update).
+3. With an allowlisted account, confirm that today's total, morning and night steps, and the provisional cycle sum match the imported dates. Open **Activity** to check the latest 30 imported dates and confirm that missing window values display as a dash. Refresh the same completed interval twice and confirm that totals stay consistent when Google's data is unchanged. Check that verified qualifying steps, XP and reward status still follow the verified ledger. Disconnect the test account and confirm its imported history disappears.
+
 ## Initial setup or infrastructure changes
 
 The steps below cover a separate, approved deployment of the Supabase schema, privacy maintenance and Google Health configuration.
@@ -27,6 +33,7 @@ For a disposable staging project without DawnStride schema, create the private `
 3. [20261222080857_google_health.sql](../supabase/migrations/20261222080857_google_health.sql)
 4. [20261222094000_privacy_controls.sql](../supabase/migrations/20261222094000_privacy_controls.sql)
 5. [20261222100641_privacy_deletion_safety.sql](../supabase/migrations/20261222100641_privacy_deletion_safety.sql)
+6. [20261229102152_google_step_history.sql](../supabase/migrations/20261229102152_google_step_history.sql)
 
 The first four files preserve their original versions and contents. In an existing environment, apply only verified missing migrations with the approved workflow. Keep `dawnstride_private` out of the Data API exposed schemas. Confirm both DawnStride buckets are private and review any additional Storage buckets or object versioning before enabling self-service deletion.
 

@@ -240,8 +240,8 @@ function renderStepSummary(calendar) {
   $('#dailyTotal').textContent = daily ? numberText(daily.total) : '—';
   $('#dailyQualifying').textContent = daily?.qualifying == null
     ? daily ? 'No step data in the qualifying windows' : 'No step data available today'
-    : numberText(daily.qualifying) + ' ' + (provisional ? 'provisional' :
-        daily.verification === 'verified' ? 'verified' : 'reported') + ' window steps';
+    : numberText(daily.qualifying) + ' ' + (provisional ? 'provisional qualifying steps' :
+        (daily.verification === 'verified' ? 'verified' : 'reported') + ' window steps');
   $('#stepArc').style.strokeDasharray = Math.min((daily?.total || 0) / 100, 100) + ' 100';
   $('#morningSteps').textContent = showSteps(daily?.morning);
   $('#nightSteps').textContent = showSteps(daily?.night);
@@ -255,8 +255,31 @@ function renderStepSummary(calendar) {
   $('#stepSource').textContent = [source,lastSync].filter(Boolean).join(' · ');
   $('#googleCycleRow').hidden = google?.cycleWindowSteps == null;
   $('#googleCycleSteps').textContent = google?.cycleWindowSteps == null ? '' : numberText(google.cycleWindowSteps);
+  renderGoogleStepHistory(google);
   paintGoogleHealth(google);
   renderStepWindows();
+}
+
+function renderGoogleStepHistory(google) {
+  const show = google?.allowed && google.hasConnection;
+  const days = show ? google.history : null;
+  $('#googleStepHistory').hidden = !show;
+  $('#googleStepHistoryTable').hidden = !days?.length;
+  const status = $('#googleStepHistoryStatus');
+  const message = !days ? 'Step history is unavailable.' : days.length ? '' : 'No imported steps yet.';
+  if (status.textContent !== message) status.textContent = message;
+  const rows = (days || []).map(day => {
+    const row = document.createElement('tr');
+    const date = document.createElement('th');
+    date.scope = 'row';
+    date.textContent = dateText(day.date);
+    row.append(date);
+    for (const count of [day.total,day.morning,day.night,day.qualifying]) {
+      row.insertCell().textContent = count == null ? '—' : numberText(count);
+    }
+    return row;
+  });
+  $('#googleStepHistoryDays').replaceChildren(...rows);
 }
 
 function renderStepWindows() {
